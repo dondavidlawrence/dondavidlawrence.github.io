@@ -102,4 +102,6 @@ const remaining=a.ranked.filter(h=>h.score>0&&!grouped.has('49 CFR § '+h.passag
 if(focus){results.focus({preventScroll:true});results.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}}
 for(const sample of examples){const b=el('button','',sample);b.type='button';b.addEventListener('click',()=>run(sample));document.getElementById('examples').append(b);}
 document.getElementById('questionForm').addEventListener('submit',e=>{e.preventDefault();run(question.value);});
-</script></body></html>
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a42c2b35fed74b96b82178d8495a2344"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>
