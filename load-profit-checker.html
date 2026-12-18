@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load Profit Checker: what rate makes this load worth taking?</title>
+<meta name="description" content="Free load rate checker for owner-operators. Put in loaded miles, deadhead and your cost per mile to see break-even per loaded mile and whether an offer pays.">
+<style>
+  :root {
+    --navy: #0e1b2d; --navy2: #23364f; --gold: #ffc400; --ink: #1d2733; --muted: #5b6878;
+    --line: #d5dce5; --bg: #f3f5f8; --card: #fff;
+    --good: #1e7a35; --good-bg: #e3f4e6; --thin: #7a5b00; --thin-bg: #fff3c4;
+    --truck: #9a4a00; --truck-bg: #ffe3c2; --loses: #a31d1d; --loses-bg: #fbdcdc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); line-height: 1.45; }
+  header { background: var(--navy); color: #fff; padding: 28px 18px 24px; }
+  header .wrap { max-width: 760px; margin: 0 auto; }
+  header .kicker { color: var(--gold); font-weight: 700; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 6px; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 10px; }
+  header p { margin: 0; color: #d6dee8; max-width: 620px; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; color: var(--navy); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 1.45rem; } }
+  label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 4px; }
+  .hint { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+  .field { position: relative; }
+  .field input { width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid #b9c4d2; border-radius: 7px; background: #fffbea; color: var(--ink); }
+  .field input:focus { outline: 2px solid var(--gold); border-color: var(--navy2); }
+  .pre, .suf { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: .95rem; }
+  .pre { left: 11px; } .suf { right: 11px; }
+  .has-pre input { padding-left: 24px; } .has-suf input { padding-right: 44px; }
+  details { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+  summary { cursor: pointer; color: var(--navy2); font-weight: 600; }
+  details .grid { margin-top: 12px; }
+  .row-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  button { font: inherit; border-radius: 7px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--navy2); background: #fff; color: var(--navy2); font-weight: 600; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .est-out { color: var(--muted); font-size: .9rem; }
+  .answer { font-size: 1.15rem; margin: 0 0 14px; }
+  .answer strong { font-size: 1.5rem; color: var(--navy); }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: right; padding: 9px 6px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  tr.key td { background: #fff6d6; font-weight: 700; }
+  td small { display: block; color: var(--muted); font-weight: 400; font-size: .78rem; }
+  .note { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
+  .verdict { border-radius: 8px; padding: 14px; margin-top: 16px; }
+  .verdict h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  .verdict p { margin: 4px 0; }
+  .v-good { background: var(--good-bg); } .v-good h3 { color: var(--good); }
+  .v-thin { background: var(--thin-bg); } .v-thin h3 { color: var(--thin); }
+  .v-truck { background: var(--truck-bg); } .v-truck h3 { color: var(--truck); }
+  .v-loses { background: var(--loses-bg); } .v-loses h3 { color: var(--loses); }
+  .error { color: var(--loses); font-weight: 600; }
+  .empty { color: var(--muted); }
+  .paid { border: 2px solid var(--gold); }
+  .paid ul { margin: 8px 0 14px; padding-left: 20px; }
+  .paid a.buy { display: inline-block; background: var(--gold); color: var(--navy); font-weight: 700; text-decoration: none; padding: 11px 16px; border-radius: 7px; }
+  footer { max-width: 760px; margin: 0 auto; padding: 4px 18px 30px; color: var(--muted); font-size: .82rem; }
+  footer a, .card a { color: var(--navy2); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p style="margin-bottom:14px"><a style="color:#ffdd6e;text-underline-offset:.2em" href="/#resources">← Back to industry tools</a></p>
+    <p class="kicker">Free load profit checker</p>
+    <h1>What rate makes this load worth taking?</h1>
+    <p>Put in the loaded miles, the empty miles to get there, and what your truck costs to run. You'll see the lowest rate that covers the truck, the rate that pays you too, and how a broker's offer stacks up.</p>
+  </div>
+</header>
+
+<main>
+  <noscript><p class="card">Enable JavaScript to use the calculator. It runs entirely in your browser.</p></noscript>
+  <form id="f" class="card" autocomplete="off" onsubmit="return false">
+    <h2>The load</h2>
+    <div class="grid">
+      <div>
+        <label for="loaded">Loaded miles</label>
+        <div class="field"><input id="loaded" inputmode="decimal" placeholder="e.g. 915"></div>
+      </div>
+      <div>
+        <label for="deadhead">Empty miles to pick up <span class="hint">Deadhead from where you are now</span></label>
+        <div class="field"><input id="deadhead" inputmode="decimal" placeholder="e.g. 120"></div>
+      </div>
+      <div>
+        <label for="rate">Rate offered <span class="hint">Optional. Total for the load, all in</span></label>
+        <div class="field has-pre"><span class="pre">$</span><input id="rate" inputmode="decimal" placeholder="e.g. 2,100"></div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px">Your costs</h2>
+    <div class="grid">
+      <div>
+        <label for="cpm">Cost per mile to run the truck <span class="hint">Over all miles, loaded and empty. Your pay not included</span></label>
+        <div class="field has-pre has-suf"><span class="pre">$</span><input id="cpm" inputmode="decimal" placeholder="e.g. 1.34" data-save><span class="suf">/mi</span></div>
+      </div>
+      <div>
+        <label for="pay">Your pay per mile <span class="hint">Optional. What you want to take home</span></label>
+        <div class="field has-pre has-suf"><span class="pre">$</span><input id="pay" inputmode="decimal" placeholder="e.g. 0.60" data-save><span class="suf">/mi</span></div>
+      </div>
+      <div>
+        <label for="fee">Percent fees <span class="hint">Factoring, dispatch, or a carrier's cut</span></label>
+        <div class="field has-suf"><input id="fee" inputmode="decimal" placeholder="e.g. 3" data-save><span class="suf">%</span></div>
+      </div>
+      <div>
+        <label for="margin">Profit margin you want <span class="hint">Optional. On top of costs and your pay</span></label>
+        <div class="field has-suf"><input id="margin" inputmode="decimal" placeholder="e.g. 10" data-save><span class="suf">%</span></div>
+      </div>
+    </div>
+
+    <details id="est">
+      <summary>Don't know your cost per mile? Get a quick estimate</summary>
+      <div class="grid">
+        <div>
+          <label for="eMiles">Miles in a normal month <span class="hint">Loaded and empty</span></label>
+          <div class="field"><input id="eMiles" inputmode="decimal" placeholder="e.g. 10,000" data-save></div>
+        </div>
+        <div>
+          <label for="eFixed">Fixed bills per month <span class="hint">Truck and trailer notes, insurance, permits, ELD, parking</span></label>
+          <div class="field has-pre"><span class="pre">$</span><input id="eFixed" inputmode="decimal" placeholder="e.g. 4,750" data-save></div>
+        </div>
+        <div>
+          <label for="eDiesel">Diesel price per gallon</label>
+          <div class="field has-pre"><span class="pre">$</span><input id="eDiesel" inputmode="decimal" placeholder="e.g. 3.75" data-save></div>
+        </div>
+        <div>
+          <label for="eMpg">Miles per gallon</label>
+          <div class="field"><input id="eMpg" inputmode="decimal" placeholder="e.g. 6.5" data-save></div>
+        </div>
+        <div>
+          <label for="eOther">Maintenance, tires and other per mile <span class="hint">Set-aside per mile</span></label>
+          <div class="field has-pre has-suf"><span class="pre">$</span><input id="eOther" inputmode="decimal" placeholder="e.g. 0.29" data-save><span class="suf">/mi</span></div>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="primary" id="useEst">Use this cost per mile</button>
+        <span class="est-out" id="estOut" aria-live="polite"></span>
+      </div>
+    </details>
+
+    <div class="row-actions">
+      <button type="button" id="example">Try an example</button>
+      <button type="button" id="clear">Clear</button>
+    </div>
+  </form>
+
+  <section class="card" id="results" aria-live="polite">
+    <h2>Rates for this load</h2>
+    <p class="empty">Enter the loaded miles and your cost per mile to see the rates.</p>
+  </section>
+
+  <section class="card paid">
+    <h2>Checking more than one load?</h2>
+    <p>This page checks one load at a time. The <strong>Owner-Operator Cost Per Mile Calculator</strong> (Excel and Google Sheets) does the rest:</p>
+    <ul>
+      <li>Builds your real cost per mile from every bill, line by line</li>
+      <li>Checks up to 25 loads side by side, deadhead included</li>
+      <li>Shows what you need to gross each month to break even, pay yourself and hit your target</li>
+    </ul>
+    <a class="buy" href="https://dondavidlawrence.gumroad.com/l/cost-per-mile-calculator">Get the calculator on Gumroad</a>
+  </section>
+</main>
+
+<footer>
+  <p>A planning tool, not tax or financial advice. Income and self-employment taxes are not included. Nothing you type leaves this page. Your cost settings are saved only in this browser so they're there next time.</p>
+  <p>Built by Don Lawrence, former owner of a small trucking company. <a href="https://github.com/dondavidlawrence/load-profit-checker">Source code on GitHub</a>.</p>
+</footer>
+
+<script>
+// Load profit checker math. No dependencies, runs in the browser and in Node.
+// The formulas match the paid Cost Per Mile Calculator workbook:
+//   break-even rate per total mile = operating cost per mile / (1 - percent fees)
+//   lowest rate to accept          = (operating cost + your pay per mile) / (1 - percent fees)
+//   target rate                    = (operating cost + your pay per mile) / (1 - percent fees - margin)
+// "Per total mile" counts loaded and deadhead miles. This tool turns each rate into
+// a total dollar amount for one load and a rate per LOADED mile, the way brokers quote.
+(function (root) {
+  "use strict";
+
+  function num(v) {
+    var n = typeof v === "number" ? v : parseFloat(String(v == null ? "" : v).replace(/[$,%\s]/g, ""));
+    return isFinite(n) ? n : 0;
+  }
+
+  // Quick operating cost per mile from a normal month.
+  function costPerMile(e) {
+    var miles = num(e.monthlyMiles);
+    var mpg = num(e.mpg);
+    if (miles <= 0) return { ok: false, error: "Enter the miles you drive in a normal month." };
+    if (mpg <= 0) return { ok: false, error: "Enter your average miles per gallon." };
+    var fixed = num(e.monthlyFixed) / miles;
+    var fuel = num(e.dieselPrice) / mpg;
+    var other = num(e.otherPerMile);
+    return { ok: true, fixed: fixed, fuel: fuel, other: other, total: fixed + fuel + other };
+  }
+
+  // One load. Inputs: loadedMiles, deadheadMiles, costPerMile, payPerMile,
+  // feePct and marginPct as percents (3 means 3%), rate (optional, total $ offered).
+  function checkLoad(i) {
+    var loaded = num(i.loadedMiles);
+    var dead = Math.max(0, num(i.deadheadMiles));
+    var op = num(i.costPerMile);
+    var pay = Math.max(0, num(i.payPerMile));
+    var fee = num(i.feePct) / 100;
+    var margin = Math.max(0, num(i.marginPct)) / 100;
+    var rate = num(i.rate);
+
+    if (loaded <= 0) return { ok: false, error: "Enter the loaded miles for this load." };
+    if (op <= 0) return { ok: false, error: "Enter your cost per mile." };
+    if (fee < 0 || fee >= 0.5) return { ok: false, error: "Percent fees should be between 0 and 50." };
+    if (fee + margin >= 1) return { ok: false, error: "Fees plus profit margin must be under 100%." };
+
+    var total = loaded + dead;
+    function level(perTotalMile) {
+      var dollars = perTotalMile * total;
+      return { perTotalMile: perTotalMile, total: dollars, perLoadedMile: dollars / loaded };
+    }
+
+    var breakEven = level(op / (1 - fee));
+    var withPay = level((op + pay) / (1 - fee));
+    var target = level((op + pay) / (1 - fee - margin));
+
+    // What deadhead does to the break-even per loaded mile.
+    var noDeadheadBreakEven = op / (1 - fee);           // per loaded mile if every mile were paid
+    var deadheadCost = dead * op;                        // truck cost of the empty miles
+
+    var out = {
+      ok: true,
+      loadedMiles: loaded,
+      deadheadMiles: dead,
+      totalMiles: total,
+      deadheadShare: dead / total,
+      breakEven: breakEven,
+      withPay: withPay,
+      target: target,
+      hasPay: pay > 0,
+      hasMargin: margin > 0,
+      deadheadCost: deadheadCost,
+      noDeadheadBreakEvenPerLoadedMile: noDeadheadBreakEven
+    };
+
+    if (rate > 0) {
+      var fees = rate * fee;
+      var truckCost = total * op;
+      var afterCosts = rate - fees - truckCost;          // left for you before your pay
+      var afterPay = afterCosts - total * pay;           // left after your pay too
+      var verdict;
+      // Same order and wording as the paid sheet's Load Check tab.
+      if (rate >= target.total - 0.005) verdict = "good";
+      else if (rate >= withPay.total - 0.005) verdict = "thin";
+      else if (rate >= breakEven.total - 0.005) verdict = "truck";
+      else verdict = "loses";
+      out.offer = {
+        rate: rate,
+        perLoadedMile: rate / loaded,
+        perTotalMile: rate / total,
+        fees: fees,
+        truckCost: truckCost,
+        afterCosts: afterCosts,
+        afterPay: afterPay,
+        verdict: verdict,
+        shortOfBreakEven: Math.max(0, breakEven.total - rate),
+        shortOfWithPay: Math.max(0, withPay.total - rate),
+        shortOfTarget: Math.max(0, target.total - rate)
+      };
+    }
+    return out;
+  }
+
+  var VERDICTS = {
+    good: "Good load",
+    thin: "OK: pays you, thin margin",
+    truck: "Covers the truck, not you",
+    loses: "Loses money"
+  };
+
+  var api = { num: num, costPerMile: costPerMile, checkLoad: checkLoad, VERDICTS: VERDICTS };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.LoadCalc = api;
+})(this);
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var C = window.LoadCalc;
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "load-profit-checker:v1";
+
+  var money0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  var money2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  function usd(n) { return money0.format(Math.round(n)); }
+  function perMi(n) { return money2.format(n) + "/mi"; }
+  function cents(n) { return money2.format(n); }
+  function pct(n) { return Math.round(n * 100) + "%"; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  var saved = document.querySelectorAll("[data-save]");
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || "{}");
+      saved.forEach(function (el) { if (s[el.id] != null) el.value = s[el.id]; });
+    } catch (e) { /* private mode: nothing saved */ }
+  }
+  function save() {
+    try {
+      var s = {};
+      saved.forEach(function (el) { if (el.value !== "") s[el.id] = el.value; });
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch (e) { /* ignore */ }
+  }
+
+  function row(label, sub, lvl, key) {
+    return '<tr' + (key ? ' class="key"' : "") + '><td>' + label + (sub ? "<small>" + sub + "</small>" : "") +
+      "</td><td>" + usd(lvl.total) + "</td><td>" + cents(lvl.perLoadedMile) + "</td><td>" + cents(lvl.perTotalMile) + "</td></tr>";
+  }
+
+  function render() {
+    var box = $("results");
+    var hasAny = $("loaded").value !== "" || $("cpm").value !== "";
+    var r = C.checkLoad({
+      loadedMiles: $("loaded").value, deadheadMiles: $("deadhead").value, rate: $("rate").value,
+      costPerMile: $("cpm").value, payPerMile: $("pay").value, feePct: $("fee").value, marginPct: $("margin").value
+    });
+    var h = "<h2>Rates for this load</h2>";
+    if (!r.ok) {
+      box.innerHTML = h + (hasAny ? '<p class="error">' + esc(r.error) + "</p>"
+        : '<p class="empty">Enter the loaded miles and your cost per mile to see the rates.</p>');
+      return;
+    }
+
+    var floor = r.hasPay ? r.withPay : r.breakEven;
+    h += '<p class="answer">Take it at <strong>' + usd(floor.total) + "</strong> or more, which is <strong>" +
+      cents(floor.perLoadedMile) + "</strong> a loaded mile" +
+      (r.hasPay ? ". That covers the truck, fees and your pay." : ". That covers the truck and fees, with nothing left for you.") + "</p>";
+
+    h += "<table><thead><tr><th></th><th>Total rate</th><th>Per loaded mile</th><th>Per total mile</th></tr></thead><tbody>";
+    h += row("Break-even", "Covers the truck and fees, $0 for you", r.breakEven, !r.hasPay);
+    if (r.hasPay) h += row("Pays you too", "Your floor for this load", r.withPay, true);
+    if (r.hasMargin) h += row("Target", "Adds your profit margin", r.target, false);
+    h += "</tbody></table>";
+
+    if (r.deadheadMiles > 0) {
+      h += '<p class="note">The ' + int.format(r.deadheadMiles) + " empty miles are " + pct(r.deadheadShare) +
+        " of this trip and cost about " + usd(r.deadheadCost) + " to run. With no deadhead, break-even would be " +
+        cents(r.noDeadheadBreakEvenPerLoadedMile) + " a loaded mile instead of " + cents(r.breakEven.perLoadedMile) + ".</p>";
+    } else {
+      h += '<p class="note">No deadhead entered, so loaded and total miles are the same. Add the empty miles to the pickup to see what they cost you.</p>';
+    }
+
+    var o = r.offer;
+    if (o) {
+      var label = C.VERDICTS[o.verdict];
+      h += '<div class="verdict v-' + o.verdict + '"><h3>' + esc(label) + "</h3>";
+      h += "<p>" + usd(o.rate) + " is " + cents(o.perLoadedMile) + " a loaded mile (" + cents(o.perTotalMile) + " over all miles).</p>";
+      var feeText = o.fees > 0 ? "After truck costs, fuel included, and " + usd(o.fees) + " in fees" : "After truck costs, fuel included";
+      if (o.afterCosts >= 0) {
+        h += "<p>" + feeText + ", about " + usd(o.afterCosts) + " is left before you pay yourself.";
+      } else {
+        h += "<p>" + feeText + ", you'd be " + usd(-o.afterCosts) + " in the hole before paying yourself.";
+      }
+      if (r.hasPay && o.afterCosts >= 0) {
+        if (o.afterPay >= 0) h += " After your pay, " + usd(o.afterPay) + " is left.";
+      }
+      h += "</p>";
+      if (o.verdict === "loses") h += "<p>Ask for at least " + usd(r.breakEven.total) + " just to cover the truck" + (r.hasPay ? ", or " + usd(r.withPay.total) + " to pay you too." : ".") + "</p>";
+      else if (o.verdict === "truck") h += "<p>Ask for " + usd(o.shortOfWithPay) + " more to reach your floor of " + usd(r.withPay.total) + ".</p>";
+      else if (o.verdict === "thin" && r.hasMargin) h += "<p>" + usd(o.shortOfTarget) + " more would reach your target of " + usd(r.target.total) + ".</p>";
+      h += "</div>";
+    }
+    box.innerHTML = h;
+  }
+
+  function renderEstimate() {
+    var e = C.costPerMile({ monthlyMiles: $("eMiles").value, monthlyFixed: $("eFixed").value,
+      dieselPrice: $("eDiesel").value, mpg: $("eMpg").value, otherPerMile: $("eOther").value });
+    var any = ["eMiles", "eFixed", "eDiesel", "eMpg", "eOther"].some(function (id) { return $(id).value !== ""; });
+    if (!any) { $("estOut").textContent = ""; return null; }
+    if (!e.ok) { $("estOut").textContent = e.error; return null; }
+    $("estOut").textContent = "About " + perMi(e.total) + ": fixed " + perMi(e.fixed) + ", fuel " + perMi(e.fuel) + ", other " + perMi(e.other) + ".";
+    return e;
+  }
+
+  document.getElementById("f").addEventListener("input", function (ev) {
+    if (ev.target.hasAttribute("data-save")) save();
+    if (ev.target.id.charAt(0) === "e") renderEstimate();
+    render();
+  });
+
+  $("useEst").addEventListener("click", function () {
+    var e = renderEstimate();
+    if (e) { $("cpm").value = e.total.toFixed(3); save(); render(); }
+  });
+
+  $("example").addEventListener("click", function () {
+    var ex = { loaded: 915, deadhead: 120, rate: 2100, cpm: 1.342, pay: 0.60, fee: 3, margin: 10,
+      eMiles: 10000, eFixed: 4750, eDiesel: 3.75, eMpg: 6.5, eOther: 0.29 };
+    Object.keys(ex).forEach(function (k) { $(k).value = ex[k]; });
+    save(); renderEstimate(); render();
+  });
+
+  $("clear").addEventListener("click", function () {
+    document.querySelectorAll("#f input").forEach(function (el) { el.value = ""; });
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    renderEstimate(); render();
+  });
+
+  load();
+  if ($("eMiles").value) { $("est").open = true; renderEstimate(); }
+  render();
+})();
+
+</script>
+</body>
+</html>
