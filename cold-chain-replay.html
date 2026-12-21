@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold Chain Replay: is this an excursion, or do we just not know?</title>
+<meta name="description" content="Replay three fictional refrigerated shipments, change the example temperature limit and alert delay, and get a handoff note that says what's known, what's missing and who owns the next step.">
+<style>
+  :root {
+    --navy: #0e1b2d; --navy2: #23364f; --gold: #ffc400; --ink: #1d2733; --muted: #5b6878;
+    --line: #d5dce5; --bg: #f3f5f8; --card: #fff;
+    --in: #1e7a35; --in-bg: #e3f4e6; --out: #b42318; --out-bg: #fde4e1;
+    --unk: #5b6878; --unk-bg: #e9edf2; --warn: #7a5b00; --warn-bg: #fff3c4; --ack: #23364f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); line-height: 1.45; }
+  header { background: var(--navy); color: #fff; padding: 28px 18px 24px; }
+  header .wrap, main, footer { max-width: 980px; margin: 0 auto; }
+  header .kicker { color: var(--gold); font-weight: 700; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 6px; }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 10px; }
+  header p { margin: 0; color: #d6dee8; max-width: 700px; }
+  header .fict { margin-top: 10px; font-size: .85rem; color: #aebccc; }
+  main { padding: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; color: var(--navy); }
+  .muted { color: var(--muted); }
+  .small { font-size: .85rem; }
+
+  /* shipment picker */
+  .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pick { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 12px; cursor: pointer; font: inherit; color: var(--ink); }
+  .pick strong { display: block; color: var(--navy); margin-bottom: 4px; }
+  .pick span { display: block; font-size: .85rem; color: var(--muted); }
+  .pick[aria-pressed="true"] { border: 2px solid var(--navy); background: #fffbea; padding: 11px; }
+  .lane-name { margin: 12px 0 0; font-size: .9rem; }
+
+  /* settings */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 16px; }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+  .hint { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
+  input, select { width: 100%; padding: 9px 10px; font-size: 1rem; border: 1px solid #b9c4d2; border-radius: 7px; background: #fffbea; color: var(--ink); font-family: inherit; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .compare { margin: 12px 0 0; padding: 10px 12px; background: var(--bg); border-radius: 7px; font-size: .92rem; }
+  .error { color: var(--out); font-weight: 600; }
+
+  /* replay */
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  button { font: inherit; border-radius: 7px; padding: 8px 13px; cursor: pointer; border: 1px solid var(--navy2); background: #fff; color: var(--navy2); font-weight: 600; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); min-width: 92px; }
+  .controls select { width: auto; padding: 7px 8px; font-size: .9rem; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; font-size: .88rem; margin: 0; }
+  .controls input[type=checkbox] { width: auto; }
+  .now { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+  .now div { background: var(--bg); border-radius: 7px; padding: 8px 10px; }
+  .now .k { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .now .v { font-weight: 700; font-size: 1.05rem; }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: .9rem; font-weight: 700; }
+  .s-in { background: var(--in-bg); color: var(--in); }
+  .s-out { background: var(--out-bg); color: var(--out); }
+  .s-unknown { background: var(--unk-bg); color: var(--unk); }
+  .chart { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+  .alertbar { display: none; margin-top: 12px; border: 2px solid var(--out); background: var(--out-bg); border-radius: 8px; padding: 12px; }
+  .alertbar.show { display: block; }
+  .alertbar p { margin: 0 0 8px; font-weight: 600; color: var(--out); }
+  .alertbar .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .alertbar input { width: auto; flex: 1 1 200px; background: #fff; }
+  .trythis { margin: 12px 0 0; font-size: .9rem; color: var(--navy2); }
+
+  /* log and summary */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; }
+  .log li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  .log time { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .log .alert { color: var(--out); font-weight: 700; }
+  .log .ack { color: var(--ack); font-weight: 600; }
+  .log .gap, .log .resume { color: var(--unk); font-weight: 600; }
+  .log .note { font-style: italic; color: var(--muted); }
+  .verdict { border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .verdict h3 { margin: 0 0 4px; font-size: 1.15rem; }
+  .verdict p { margin: 0; }
+  .v-in-range { background: var(--in-bg); } .v-in-range h3 { color: var(--in); }
+  .v-brief { background: var(--warn-bg); } .v-brief h3 { color: var(--warn); }
+  .v-excursion { background: var(--out-bg); } .v-excursion h3 { color: var(--out); }
+  .v-unknown { background: var(--unk-bg); } .v-unknown h3 { color: var(--navy2); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+  .stats div { background: var(--bg); border-radius: 7px; padding: 8px 10px; }
+  .stats dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .stats dd { margin: 2px 0 0; font-weight: 700; }
+  textarea { width: 100%; min-height: 330px; font: .85rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 12px; border: 1px solid #b9c4d2; border-radius: 7px; color: var(--ink); background: #fbfcfd; resize: vertical; }
+  .copied { color: var(--in); font-weight: 600; margin-left: 8px; }
+  .wait { color: var(--muted); padding: 18px; background: var(--bg); border-radius: 8px; text-align: center; }
+  footer { padding: 4px 18px 30px; color: var(--muted); font-size: .82rem; }
+  footer a { color: var(--navy2); }
+
+  @media (max-width: 760px) {
+    .picker, .two { grid-template-columns: 1fr; }
+    .grid, .now { grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 1.45rem; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Portfolio" style="max-width:68rem;margin:1rem auto;padding:0 1rem;display:flex;gap:1rem;flex-wrap:wrap"><a href="./#projects" style="color:#12564c;background:#f8f7f2;padding:.28rem .5rem;border-radius:.25rem">← Portfolio projects</a><a href="https://github.com/dondavidlawrence/cold-chain-alerts" style="color:#12564c;background:#f8f7f2;padding:.28rem .5rem;border-radius:.25rem">View source and methodology</a></nav>
+<header>
+  <div class="wrap">
+    <p class="kicker">Cold chain replay</p>
+    <h1>Is this an excursion, or do we just not know?</h1>
+    <p>Replay a refrigerated shipment the way a dispatcher sees it: temperature, door and readings on one timeline. Change the limit and the alert delay, play the same shipment again, and finish with a handoff that says what's known, what's missing and who owns the next step.</p>
+    <p class="fict">Every shipment, person and limit on this page is fictional. The 2.0 to 8.0 °C default is an example setting, not a rule for any product.</p>
+  </div>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="h-pick">
+    <h2 id="h-pick">1. Pick a shipment</h2>
+    <div class="picker" id="picker"></div>
+    <p class="lane-name muted" id="laneName"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-set">
+    <h2 id="h-set">2. Set the rules</h2>
+    <div class="grid">
+      <div><label for="low">Low limit <span class="hint">°C, example</span></label><input id="low" type="number" step="0.5" value="2"></div>
+      <div><label for="high">High limit <span class="hint">°C, example</span></label><input id="high" type="number" step="0.5" value="8"></div>
+      <div><label for="delay">Alert delay <span class="hint">out of range this long before an alert</span></label>
+        <select id="delay">
+          <option value="0">Right away</option><option value="5">5 min</option><option value="10">10 min</option>
+          <option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">60 min</option>
+        </select></div>
+      <div><label for="nodata">No-data alert <span class="hint">no reading for this long</span></label>
+        <select id="nodata">
+          <option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option>
+        </select></div>
+    </div>
+    <div class="controls" style="margin:12px 0 0"><button type="button" id="resetSettings">Back to example settings</button></div>
+    <p class="compare" id="compare" aria-live="polite"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-replay">
+    <h2 id="h-replay">3. Replay it</h2>
+    <div class="controls">
+      <button type="button" class="primary" id="play">Play</button>
+      <button type="button" id="restart">Restart</button>
+      <button type="button" id="skip">Skip to end</button>
+      <label>Speed <select id="speed"><option value="20">Normal</option><option value="45" selected>Fast</option><option value="100">Faster</option></select></label>
+      <label><input type="checkbox" id="pauseOnAlert" checked> Pause when an alert fires</label>
+    </div>
+    <div class="now" aria-live="polite">
+      <div><span class="k">Time</span><span class="v" id="nowTime">06:00</span></div>
+      <div><span class="k">Reading</span><span class="v" id="nowTemp">-</span></div>
+      <div><span class="k">Status</span><span class="v" id="nowStatus">-</span></div>
+      <div><span class="k">Door</span><span class="v" id="nowDoor">-</span></div>
+    </div>
+    <svg class="chart" id="chart" viewBox="0 0 900 350" role="img" aria-label="Timeline of temperature, door and readings for the selected shipment"></svg>
+    <div class="legend">
+      <span><i style="background:#e3f4e6;border:1px solid #9fd3aa"></i>Inside the limit</span>
+      <span><i style="background:#b42318"></i>Reading out of range</span>
+      <span><i style="background:repeating-linear-gradient(45deg,#c9d1db 0 3px,#eef1f5 3px 6px)"></i>No reading: unknown</span>
+      <span><i style="background:#23364f"></i>Door open</span>
+      <span><i style="background:#b42318;width:3px"></i>Alert</span>
+      <span><i style="background:#23364f;width:3px"></i>Acknowledged</span>
+      <span class="muted">Click or drag the timeline to jump.</span>
+    </div>
+    <div class="alertbar" id="alertbar" role="alert">
+      <p id="alertText"></p>
+      <div class="row">
+        <label for="ackName" class="small" style="margin:0">Acknowledge as</label>
+        <input id="ackName" type="text" value="You (demo visitor)" maxlength="60">
+        <button type="button" class="primary" id="ackBtn">Acknowledge</button>
+      </div>
+      <p class="small muted" id="ackHint" style="font-weight:400;color:var(--muted);margin:8px 0 0"></p>
+    </div>
+    <p class="trythis" id="tryThis"></p>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-log">
+      <h2 id="h-log">What the dispatcher saw</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+    <section class="card" aria-labelledby="h-sum">
+      <h2 id="h-sum">The answer</h2>
+      <div id="summary"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-hand">
+    <h2 id="h-hand">4. Handoff</h2>
+    <div id="handoffWrap"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Simulated data only. Readings are trailer air temperature from a simple physics model, not product temperature, and not from any carrier, shipper or device. This page decides nothing about the product: what happens to it after an excursion is a person's call under their own procedures.</p>
+  <p>Built by Donald Lawrence. Code and tests: see the repository's README.</p>
+</footer>
+
+<script>
+// Cold chain replay: the shipments and the alert rules. No dependencies, runs in the browser and in Node.
+//
+// Everything here is fictional: the shipments, the trailers, the people and the
+// temperature limit. The 2.0 to 8.0 °C default is an example setting for the demo,
+// not a rule for any product. A real limit comes from the product's own labeling
+// and the shipper's quality procedures.
+//
+// The one idea this file is built around: a missing reading is unknown, not in range.
+(function (root) {
+  "use strict";
+
+  var STEP_MIN = 5;
+  var START_CLOCK_MIN = 6 * 60; // every fictional shipment starts at 06:00
+
+  var DEFAULTS = { low: 2.0, high: 8.0, delayMin: 30, noDataMin: 30 };
+
+  // ---------- small helpers ----------
+
+  // Seeded random numbers so every replay of a shipment shows the same readings.
+  function seeded(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function gauss(rand) {
+    var u = Math.max(rand(), 1e-9), v = rand();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function round1(x) { return Math.round(x * 10) / 10; }
+
+  function clock(min) {
+    var m = ((Math.round(min) + START_CLOCK_MIN) % (24 * 60) + 24 * 60) % (24 * 60);
+    var h = Math.floor(m / 60), mm = m % 60;
+    return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm;
+  }
+
+  function span(min) {
+    min = Math.round(min);
+    if (min < 60) return min + " min";
+    var h = Math.floor(min / 60), m = min % 60;
+    return h + " h" + (m ? " " + m + " min" : "");
+  }
+
+  function later(min, suffix) { return min <= 0 ? "right away" : span(min) + suffix; }
+
+  function toF(c) { return round1(c * 9 / 5 + 32); }
+  function fmtC(c) { return c.toFixed(1) + " °C"; }
+  function fmtCF(c) { return c.toFixed(1) + " °C (" + toF(c).toFixed(1) + " °F)"; }
+
+  // ---------- the fictional shipments ----------
+  //
+  // Each one is built from the same simple trailer physics: the walls leak heat
+  // toward the outside air, an open door swaps air with the outside quickly, and a
+  // working reefer unit pulls the air back to its setpoint. The logger reports the
+  // air temperature and the door sensor every 5 minutes, unless it goes silent.
+
+  function build(spec) {
+    var rand = seeded(spec.seed);
+    var n = spec.hours * 60 / STEP_MIN + 1;
+    var a = spec.setpoint;
+    var readings = [];
+    for (var k = 0; k < n; k++) {
+      var t = k * STEP_MIN;
+      var amb = spec.ambient(t);
+      var door = spec.doorOpen(t);
+      var unitOn = spec.unitOn(t);
+      if (door) {
+        a += (amb - a) * (1 - Math.exp(-STEP_MIN / spec.tauDoorMin));
+      } else if (unitOn) {
+        a += (spec.setpoint - a) * (1 - Math.exp(-STEP_MIN / spec.tauPullMin));
+      } else {
+        a += (amb - a) * (1 - Math.exp(-STEP_MIN / spec.tauWallMin));
+      }
+      var silent = spec.silent(t);
+      readings.push({
+        t: t,
+        temp: silent ? null : round1(a + gauss(rand) * 0.12),
+        door: silent ? null : (door ? 1 : 0)
+      });
+    }
+    return readings;
+  }
+
+  function never() { return false; }
+  function between(a, b) { return function (t) { return t >= a && t < b; }; }
+
+  var SHIPMENTS = [
+    {
+      id: "door-spike",
+      name: "Brief door-opening spike",
+      shipment: "DEMO-101",
+      lane: "Fictional lane: Warehouse North to Clinic 4",
+      summary: "A normal delivery stop on a warm afternoon. The door is open 20 minutes and the air reading jumps, then the unit pulls it back down.",
+      tryThis: "Set the alert delay to 15 min and replay. The same normal stop now raises an alert, which is how alarm fatigue starts.",
+      responder: { by: "M. Okafor, dispatcher (fictional)", afterMin: 6 },
+      notes: [{ t: 225, text: "Delivery stop at Clinic 4 (from the trip plan)" }],
+      data: build({
+        seed: 101, hours: 10, setpoint: 4.0, tauDoorMin: 35, tauPullMin: 12, tauWallMin: 300,
+        ambient: function () { return 25; },
+        doorOpen: between(225, 245),
+        unitOn: function () { return true; },
+        silent: never
+      })
+    },
+    {
+      id: "sustained",
+      name: "Sustained excursion",
+      shipment: "DEMO-102",
+      lane: "Fictional lane: Warehouse North to Pharmacy 9",
+      summary: "The reefer unit stops cooling mid-morning with the door shut. The air warms for hours until the driver restarts the unit.",
+      tryThis: "Set the alert delay to 0 and to 60 min. The excursion is the same; only how much warning dispatch gets changes.",
+      responder: { by: "M. Okafor, dispatcher (fictional)", afterMin: 8 },
+      notes: [
+        { t: 120, text: "Fuel stop (from the trip plan)" },
+        { t: 480, text: "Driver reports the reefer unit restarted (phone call)" }
+      ],
+      data: build({
+        seed: 102, hours: 10, setpoint: 4.0, tauDoorMin: 35, tauPullMin: 25, tauWallMin: 180,
+        ambient: function (t) { return 18 + 10 * Math.min(1, t / 480); },
+        doorOpen: between(120, 125),
+        unitOn: function (t) { return t < 240 || t >= 480; },
+        silent: never
+      })
+    },
+    {
+      id: "silent",
+      name: "Sensor stops reporting",
+      shipment: "DEMO-103",
+      lane: "Fictional lane: Warehouse North to Hospital 2",
+      summary: "The logger goes silent for over two hours. When readings come back, the first ones are above the limit, and nobody knows what happened in between.",
+      tryThis: "Set the no-data alert to 60 min. The gap is the same, but dispatch hears about it half an hour later.",
+      responder: { by: "J. Lindqvist, dispatcher (fictional)", afterMin: 12 },
+      notes: [],
+      data: build({
+        seed: 103, hours: 10, setpoint: 4.0, tauDoorMin: 35, tauPullMin: 25, tauWallMin: 180,
+        ambient: function (t) { return 16 + 4 * Math.min(1, t / 480); },
+        doorOpen: between(210, 220),
+        unitOn: function (t) { return !(t >= 260 && t < 395); },
+        silent: between(260, 400)
+      })
+    }
+  ];
+
+  function getShipment(id) {
+    for (var i = 0; i < SHIPMENTS.length; i++) if (SHIPMENTS[i].id === id) return SHIPMENTS[i];
+    return null;
+  }
+
+  // ---------- the rules ----------
+
+  function cleanSettings(s) {
+    s = s || {};
+    function pick(v, d) { var n = typeof v === "number" ? v : parseFloat(v); return isFinite(n) ? n : d; }
+    var out = {
+      low: pick(s.low, DEFAULTS.low),
+      high: pick(s.high, DEFAULTS.high),
+      delayMin: Math.max(0, pick(s.delayMin, DEFAULTS.delayMin)),
+      noDataMin: Math.max(STEP_MIN, pick(s.noDataMin, DEFAULTS.noDataMin))
+    };
+    if (out.low >= out.high) return { ok: false, error: "The low limit has to be below the high limit." };
+    out.ok = true;
+    return out;
+  }
+
+  function statusOf(r, s) {
+    if (r.temp === null) return "unknown";
+    if (r.temp > s.high) return "high";
+    if (r.temp < s.low) return "low";
+    return "in";
+  }
+
+  // Look at a whole shipment under one set of settings.
+  //   readings: [{t, temp|null, door: 1|0|null}] every 5 minutes
+  //   settings: {low, high, delayMin, noDataMin}
+  //   acks:     {alertId: {by, t}} acknowledgments the visitor made; any alert
+  //             without one is acknowledged by the shipment's fictional responder.
+  function evaluate(shipment, settings, acks) {
+    var s = cleanSettings(settings);
+    if (!s.ok) return s;
+    acks = acks || {};
+    var R = shipment.data;
+    var end = R[R.length - 1].t + STEP_MIN;
+
+    var excursions = [];   // runs of readings out of range, with no gap inside
+    var gaps = [];         // runs of missing readings
+    var alerts = [];
+    var minutes = { in: 0, out: 0, unknown: 0 };
+    var peak = null, low = null;
+    var run = null, gap = null;
+
+    function closeRun(nextT, nextStatus) {
+      if (!run) return;
+      run.endT = nextT;
+      run.durationMin = run.count * STEP_MIN;
+      run.endsInGap = nextStatus === "unknown";
+      run.endsAtTripEnd = nextStatus === null;
+      excursions.push(run);
+      run = null;
+    }
+
+    for (var i = 0; i < R.length; i++) {
+      var r = R[i];
+      var st = statusOf(r, s);
+
+      if (st === "unknown") {
+        minutes.unknown += STEP_MIN;
+        closeRun(r.t, "unknown");
+        if (!gap) gap = { startT: r.t, lastSeenT: i > 0 ? R[i - 1].t : null, count: 0 };
+        gap.count++;
+        continue;
+      }
+
+      if (gap) {
+        gap.endT = r.t;
+        gap.durationMin = gap.count * STEP_MIN;
+        gap.resumedStatus = st;
+        gap.resumedTemp = r.temp;
+        gap.beforeTemp = gap.lastSeenT === null ? null : R[i - gap.count - 1].temp;
+        gaps.push(gap);
+        gap = null;
+      }
+
+      if (peak === null || r.temp > peak.temp) peak = { t: r.t, temp: r.temp };
+      if (low === null || r.temp < low.temp) low = { t: r.t, temp: r.temp };
+
+      if (st === "in") {
+        minutes.in += STEP_MIN;
+        closeRun(r.t, "in");
+        continue;
+      }
+
+      minutes.out += STEP_MIN;
+      if (run && run.direction !== st) closeRun(r.t, st);
+      if (!run) {
+        run = { startT: r.t, direction: st, count: 0, peak: r.temp, afterGap: i > 0 && R[i - 1].temp === null };
+      }
+      run.count++;
+      if (st === "high" ? r.temp > run.peak : r.temp < run.peak) run.peak = r.temp;
+      if (!run.alertId && r.t - run.startT >= s.delayMin) {
+        run.alertId = "temp-" + run.startT;
+        alerts.push({ id: run.alertId, kind: "temperature", t: r.t, runStartT: run.startT, direction: st,
+                      temp: r.temp });
+      }
+    }
+    closeRun(end, null);
+    if (gap) {
+      gap.endT = end; gap.durationMin = gap.count * STEP_MIN; gap.resumedStatus = null;
+      gap.beforeTemp = gap.lastSeenT === null ? null : R[R.length - gap.count - 1].temp;
+      gaps.push(gap);
+    }
+
+    // No-data alerts: nothing heard from the logger for noDataMin.
+    gaps.forEach(function (g) {
+      var lastSeen = g.lastSeenT === null ? -STEP_MIN : g.lastSeenT;
+      var fireT = lastSeen + s.noDataMin;
+      if (fireT < g.endT) {
+        g.alertId = "nodata-" + g.startT;
+        alerts.push({ id: g.alertId, kind: "no-data", t: fireT, gapStartT: g.startT, lastSeenT: g.lastSeenT });
+      }
+    });
+
+    alerts.sort(function (a, b) { return a.t - b.t; });
+    alerts.forEach(function (a) {
+      var mine = acks[a.id];
+      if (mine) a.ack = { by: mine.by, t: mine.t, visitor: true };
+      else a.ack = { by: shipment.responder.by, t: a.t + shipment.responder.afterMin, visitor: false };
+      if (a.ack.t > end) a.ack = null;
+      a.ackAfterMin = a.ack ? a.ack.t - a.t : null;
+    });
+
+    // Short excursions that never reached the alert delay.
+    var quiet = excursions.filter(function (e) { return !e.alertId; });
+
+    return {
+      ok: true,
+      settings: s,
+      end: end,
+      excursions: excursions,
+      quietExcursions: quiet,
+      gaps: gaps,
+      alerts: alerts,
+      minutes: minutes,
+      worstCaseOutMin: minutes.out + minutes.unknown,
+      peak: peak,
+      low: low,
+      verdict: verdict(excursions, gaps, alerts),
+      events: events(shipment, excursions, gaps, alerts)
+    };
+  }
+
+  // One plain answer to "is this an excursion, or do we just not know?"
+  function verdict(excursions, gaps, alerts) {
+    var tempAlerts = alerts.filter(function (a) { return a.kind === "temperature"; });
+    var unknownOut = gaps.some(function (g) { return g.resumedStatus === "high" || g.resumedStatus === "low"; });
+    if (gaps.length && (unknownOut || !excursions.length)) {
+      return { key: "unknown", title: "We don't know",
+               text: "The logger was silent for part of the trip" +
+                     (unknownOut ? ", and the first readings after the gap were out of range." : ".") +
+                     " Missing readings can't be counted as in range." };
+    }
+    if (tempAlerts.length) {
+      return { key: "excursion", title: "Excursion",
+               text: "The reading stayed out of range longer than the alert delay." +
+                     (gaps.length ? " Part of the trip also has no readings." : "") };
+    }
+    if (excursions.length) {
+      return { key: "brief", title: "Brief out-of-range reading",
+               text: "The reading left the range but came back before the alert delay. It's on the record either way." };
+    }
+    return { key: "in-range", title: "In range", text: "Every reading was inside the limit, with none missing." };
+  }
+
+  function events(shipment, excursions, gaps, alerts) {
+    var ev = [];
+    var R = shipment.data, prevDoor = 0;
+    for (var i = 0; i < R.length; i++) {
+      var d = R[i].door;
+      if (d === null) continue;
+      if (d === 1 && prevDoor !== 1) ev.push({ t: R[i].t, kind: "door", text: "Door opened" });
+      if (d === 0 && prevDoor === 1) ev.push({ t: R[i].t, kind: "door", text: "Door closed" });
+      prevDoor = d;
+    }
+    excursions.forEach(function (e) {
+      ev.push({ t: e.startT, kind: "out",
+                text: (e.afterGap ? "First reading after the gap is " : "Reading went ") +
+                      (e.direction === "high" ? "above" : "below") + " the limit (" + fmtC(R[e.startT / STEP_MIN].temp) + ")" });
+      if (!e.endsAtTripEnd && !e.endsInGap) ev.push({ t: e.endT, kind: "back", text: "Back in range after " + span(e.durationMin) });
+    });
+    gaps.forEach(function (g) {
+      ev.push({ t: g.startT, kind: "gap", text: "Readings stopped: status unknown" });
+      if (g.resumedStatus) ev.push({ t: g.endT, kind: "resume", text: "Readings resumed after " + span(g.durationMin) + " (" + fmtC(g.resumedTemp) + ")" });
+    });
+    alerts.forEach(function (a) {
+      ev.push({ t: a.t, kind: "alert", alertId: a.id,
+                text: a.kind === "no-data" ? "No-data alert: nothing from the logger since " + (a.lastSeenT === null ? "the start" : clock(a.lastSeenT))
+                                           : "Out-of-range alert: " + (a.direction === "high" ? "above" : "below") + " the limit since " + clock(a.runStartT) });
+      if (a.ack) ev.push({ t: a.ack.t, kind: "ack", alertId: a.id, text: "Acknowledged by " + a.ack.by + ", " + later(a.ackAfterMin, " after the alert") });
+    });
+    shipment.notes.forEach(function (n) { ev.push({ t: n.t, kind: "note", text: n.text }); });
+    var order = { gap: 0, out: 1, resume: 1, alert: 2, ack: 3, back: 4, door: 5, note: 6 };
+    ev.sort(function (a, b) { return a.t - b.t || order[a.kind] - order[b.kind]; });
+    return ev;
+  }
+
+  // Compare the same shipment under the default settings, for the "same shipment, new rules" line.
+  function compareToDefaults(shipment, settings) {
+    var now = evaluate(shipment, settings, {});
+    var base = evaluate(shipment, DEFAULTS, {});
+    function describe(res) {
+      if (!res.ok) return res.error;
+      if (!res.alerts.length) return "no alert";
+      return res.alerts.map(function (a) { return (a.kind === "no-data" ? "no-data alert at " : "out-of-range alert at ") + clock(a.t); }).join(", ");
+    }
+    return { now: describe(now), defaults: describe(base) };
+  }
+
+  // ---------- the handoff ----------
+
+  function handoff(shipment, res) {
+    if (!res.ok) return res.error;
+    var s = res.settings;
+    var L = [];
+    L.push("Temperature handoff: " + shipment.shipment + " (fictional shipment for a demo)");
+    L.push(shipment.lane);
+    L.push("Example limit: " + fmtC(s.low) + " to " + fmtC(s.high) + ". Out-of-range alert after " + span(s.delayMin) +
+           (s.delayMin === 0 ? " (right away)" : "") + ". No-data alert after " + span(s.noDataMin) + ".");
+    L.push("");
+    L.push("Status: " + res.verdict.title + ". " + res.verdict.text);
+    L.push("");
+    L.push("What happened:");
+    var happened = [];
+    if (!res.excursions.length && !res.gaps.length) happened.push({ t: 0, text: "Every reading from " + clock(0) + " to " + clock(res.end - STEP_MIN) + " was inside the limit." });
+    res.excursions.forEach(function (e) {
+      var where = e.direction === "high" ? "above " + fmtC(s.high) : "below " + fmtC(s.low);
+      var how = e.endsInGap ? "until the readings stopped at " + clock(e.endT)
+              : e.endsAtTripEnd ? "through the end of the readings"
+              : "until " + clock(e.endT);
+      happened.push({ t: e.startT, text: (e.afterGap ? "The first reading after the gap, at " + clock(e.startT) + ", was " : "Reading went ") + where +
+             (e.afterGap ? "" : " at " + clock(e.startT)) + " and stayed out " + how + ": " + span(e.durationMin) +
+             " of readings out of range. " + (e.direction === "high" ? "Highest " : "Lowest ") + fmtCF(e.peak) + "." });
+    });
+    res.gaps.forEach(function (g) {
+      happened.push({ t: g.startT - 0.5, text: "No readings from " + clock(g.startT) + " to " + clock(g.endT) + " (" + span(g.durationMin) + ")." +
+             (g.beforeTemp !== null ? " Last reading before: " + fmtC(g.beforeTemp) + "." : "") +
+             (g.resumedStatus ? " First reading after: " + fmtC(g.resumedTemp) + (g.resumedStatus === "in" ? " (in range)." : " (out of range).") : "") });
+    });
+    shipment.notes.forEach(function (n) { happened.push({ t: n.t - 0.25, text: clock(n.t) + " " + n.text + "." }); });
+    happened.sort(function (a, b) { return a.t - b.t; }).forEach(function (h) { L.push("- " + h.text); });
+    L.push("");
+    L.push("Alerts:");
+    if (!res.alerts.length) L.push("- None. " + (res.quietExcursions.length ? "The out-of-range time was shorter than the alert delay." : ""));
+    res.alerts.forEach(function (a) {
+      var what = a.kind === "no-data" ? "No-data alert" : "Out-of-range alert";
+      L.push("- " + what + " at " + clock(a.t) + ". " +
+             (a.ack ? "Acknowledged by " + a.ack.by + " at " + clock(a.ack.t) + ", " + later(a.ackAfterMin, " later") + "."
+                    : "Not acknowledged before the readings end."));
+    });
+    L.push("");
+    L.push("What's known:");
+    L.push("- " + span(res.minutes.in) + " of readings in range, " + span(res.minutes.out) + " out of range.");
+    if (res.peak) L.push("- Highest reading " + fmtCF(res.peak.temp) + " at " + clock(res.peak.t) + "; lowest " + fmtCF(res.low.temp) + " at " + clock(res.low.t) + ".");
+    L.push("- Readings are trailer air temperature, not product temperature. Product usually changes more slowly than air.");
+    L.push("");
+    L.push("What's missing:");
+    if (!res.gaps.length) L.push("- Nothing: a reading arrived every 5 minutes.");
+    else {
+      L.push("- " + span(res.minutes.unknown) + " with no readings and no door data. Treat it as unknown, not in range.");
+      L.push("- Worst case, the air was out of range for up to " + span(res.worstCaseOutMin) + ". The data can't rule that out.");
+      L.push("- The reefer unit's own data download may cover the gap.");
+    }
+    L.push("");
+    L.push("Next step and owner:");
+    if (res.verdict.key === "in-range") {
+      L.push("- No action on the load. Dispatch keeps this record with the shipment.");
+    } else if (res.verdict.key === "brief") {
+      L.push("- Dispatch keeps this record with the shipment. QA decides whether a brief out-of-range reading needs review under its procedure.");
+    } else {
+      L.push("- Dispatch: confirm the reefer unit and logger are working now and get the driver's account.");
+      if (res.gaps.length) L.push("- Dispatch: request the reefer unit's data download for the missing time.");
+      L.push("- QA: decide what happens to the product (release, hold or reject). This log does not make that call.");
+    }
+    return L.join("\n");
+  }
+
+  var api = {
+    STEP_MIN: STEP_MIN, DEFAULTS: DEFAULTS, SHIPMENTS: SHIPMENTS,
+    getShipment: getShipment, evaluate: evaluate, statusOf: statusOf, compareToDefaults: compareToDefaults,
+    handoff: handoff, clock: clock, span: span, later: later, toF: toF, cleanSettings: cleanSettings
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.ColdChain = api;
+})(this);
+
+</script>
+<script>
+// Cold chain replay: the page. Reads the controls, plays the shipment, draws the timeline.
+(function () {
+  "use strict";
+  var C = window.ColdChain;
+  var STEP = C.STEP_MIN;
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+
+  var state = {
+    id: C.SHIPMENTS[0].id,
+    cursor: 0,
+    playing: false,
+    acks: {},
+    pausedFor: {},
+    res: null
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function shipment() { return C.getShipment(state.id); }
+  function lastT() { var d = shipment().data; return d[d.length - 1].t; }
+  function atEnd() { return state.cursor >= lastT(); }
+
+  function settings() {
+    return { low: $("low").value, high: $("high").value, delayMin: $("delay").value, noDataMin: $("nodata").value };
+  }
+
+  // ---------- picker ----------
+  function buildPicker() {
+    var box = $("picker");
+    C.SHIPMENTS.forEach(function (s) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pick";
+      b.dataset.id = s.id;
+      b.innerHTML = "<strong>" + esc(s.name) + "</strong><span>" + esc(s.summary) + "</span>";
+      b.addEventListener("click", function () { choose(s.id); });
+      box.appendChild(b);
+    });
+  }
+
+  function choose(id) {
+    stop();
+    state.id = id;
+    state.cursor = 0;
+    state.acks = {};
+    state.pausedFor = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".pick"), function (b) {
+      b.setAttribute("aria-pressed", b.dataset.id === id ? "true" : "false");
+    });
+    var s = shipment();
+    $("laneName").textContent = s.shipment + " · " + s.lane;
+    $("tryThis").textContent = "Try this: " + s.tryThis;
+    recompute();
+  }
+
+  // ---------- evaluation ----------
+  function recompute() {
+    var s = shipment();
+    state.res = C.evaluate(s, settings(), state.acks);
+    var cmp = $("compare");
+    if (!state.res.ok) {
+      cmp.innerHTML = '<span class="error">' + esc(state.res.error) + "</span>";
+    } else {
+      var c = C.compareToDefaults(s, settings());
+      var same = c.now === c.defaults;
+      cmp.innerHTML = "<strong>Same shipment, these rules:</strong> " + esc(c.now) + ". " +
+        (same ? '<span class="muted">Same as the example settings.</span>'
+              : '<span class="muted">With the example settings (2.0 to 8.0 °C, 30 min delay, 30 min no-data): ' + esc(c.defaults) + ".</span>");
+    }
+    render();
+  }
+
+  function onSettingsChange() {
+    state.acks = {};
+    state.pausedFor = {};
+    recompute();
+  }
+
+  // ---------- drawing ----------
+  var W = 900, L = 52, R = 14;
+  var TOP = 14, TBOT = 206, DOOR_Y = 224, DOOR_H = 18, READ_Y = 262, READ_H = 14, AXIS_Y = 300;
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function draw() {
+    var svg = $("chart");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var s = shipment(), res = state.res, data = s.data;
+    var end = data[data.length - 1].t + STEP;
+    var set = res.ok ? res.settings : C.cleanSettings(C.DEFAULTS);
+    var x = function (t) { return L + (t / end) * (W - L - R); };
+    var temps = data.filter(function (r) { return r.temp !== null; }).map(function (r) { return r.temp; });
+    var yMin = Math.floor(Math.min(set.low - 2, Math.min.apply(null, temps) - 1));
+    var yMax = Math.ceil(Math.max(set.high + 2, Math.max.apply(null, temps) + 1));
+    var y = function (v) { return TBOT - (v - yMin) / (yMax - yMin) * (TBOT - TOP); };
+    var cur = state.cursor;
+
+    var defs = el("defs", {});
+    var pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+    pat.appendChild(el("rect", { width: 6, height: 6, fill: "#eef1f5" }));
+    pat.appendChild(el("rect", { width: 3, height: 6, fill: "#c9d1db" }));
+    defs.appendChild(pat);
+    svg.appendChild(defs);
+
+    // Lane labels and frames.
+    svg.appendChild(el("text", { x: 4, y: TOP + 8, "font-size": 11, fill: "#5b6878" }, "°C"));
+    svg.appendChild(el("text", { x: 4, y: DOOR_Y + 13, "font-size": 11, fill: "#5b6878" }, "Door"));
+    svg.appendChild(el("text", { x: 4, y: READ_Y + 11, "font-size": 11, fill: "#5b6878" }, "Readings"));
+    svg.appendChild(el("rect", { x: L, y: DOOR_Y, width: W - L - R, height: DOOR_H, fill: "#f6f8fa" }));
+    svg.appendChild(el("rect", { x: L, y: READ_Y, width: W - L - R, height: READ_H, fill: "#f6f8fa" }));
+
+    // Gridlines and the limit band.
+    for (var v = yMin; v <= yMax; v += (yMax - yMin > 16 ? 4 : 2)) {
+      svg.appendChild(el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#eef1f5" }));
+      svg.appendChild(el("text", { x: L - 6, y: y(v) + 4, "font-size": 10, fill: "#8a96a6", "text-anchor": "end" }, v));
+    }
+    svg.appendChild(el("rect", { x: L, y: y(set.high), width: W - L - R, height: y(set.low) - y(set.high), fill: "#e3f4e6" }));
+    [set.high, set.low].forEach(function (lim) {
+      svg.appendChild(el("line", { x1: L, x2: W - R, y1: y(lim), y2: y(lim), stroke: "#1e7a35", "stroke-dasharray": "5 4", "stroke-width": 1 }));
+    });
+    svg.appendChild(el("text", { x: W - R - 4, y: y(set.high) - 4, "font-size": 10, fill: "#1e7a35", "text-anchor": "end" }, "limit " + set.high.toFixed(1) + " °C"));
+    svg.appendChild(el("text", { x: W - R - 4, y: y(set.low) + 12, "font-size": 10, fill: "#1e7a35", "text-anchor": "end" }, "limit " + set.low.toFixed(1) + " °C"));
+
+    // Hour axis.
+    for (var t = 0; t <= end; t += 60) {
+      svg.appendChild(el("line", { x1: x(t), x2: x(t), y1: READ_Y + READ_H, y2: READ_Y + READ_H + 5, stroke: "#b9c4d2" }));
+      svg.appendChild(el("text", { x: x(t), y: AXIS_Y, "font-size": 10, fill: "#5b6878", "text-anchor": "middle" }, C.clock(t)));
+    }
+
+    // Unknown stretches: hatched across all three lanes, only up to the cursor.
+    var shownTo = Math.min(cur, end);
+    var overlays = [];
+    (res.ok ? res.gaps : []).forEach(function (g) {
+      if (g.startT > shownTo) return;
+      var gx0 = x(g.startT), gx1 = x(Math.min(g.endT, shownTo + STEP));
+      svg.appendChild(el("rect", { x: gx0, y: TOP, width: gx1 - gx0, height: TBOT - TOP, fill: "url(#hatch)", opacity: 0.85 }));
+      svg.appendChild(el("rect", { x: gx0, y: DOOR_Y, width: gx1 - gx0, height: DOOR_H, fill: "url(#hatch)" }));
+      if (gx1 - gx0 > 90) {
+        var cx = (gx0 + gx1) / 2;
+        overlays.push(el("rect", { x: cx - 70, y: TBOT - 44, width: 140, height: 36, rx: 5, fill: "#ffffff", opacity: 0.95 }));
+        overlays.push(el("text", { x: cx, y: TBOT - 29, "font-size": 12, "font-weight": 700, fill: "#23364f", "text-anchor": "middle" }, "No readings: unknown"));
+        overlays.push(el("text", { x: cx, y: TBOT - 14, "font-size": 10.5, fill: "#5b6878", "text-anchor": "middle" }, "not the same as in range"));
+      }
+    });
+
+    // Door lane and readings lane.
+    var openFrom = null;
+    data.forEach(function (r, i) {
+      var shown = r.t <= cur;
+      if (shown && r.door === 1 && openFrom === null) openFrom = r.t;
+      var last = i === data.length - 1 || data[i + 1].t > cur;
+      if (openFrom !== null && (!shown || r.door !== 1 || last)) {
+        var to = shown && r.door === 1 ? r.t + STEP : r.t;
+        svg.appendChild(el("rect", { x: x(openFrom), y: DOOR_Y + 2, width: x(to) - x(openFrom), height: DOOR_H - 4, fill: "#23364f" }));
+        openFrom = null;
+      }
+    });
+    data.forEach(function (r) {
+      if (r.t > cur) return;
+      var w = x(r.t + STEP) - x(r.t);
+      if (r.temp === null) {
+        svg.appendChild(el("line", { x1: x(r.t) + w / 2, x2: x(r.t) + w / 2, y1: READ_Y + 3, y2: READ_Y + READ_H - 3, stroke: "#b42318", "stroke-width": 1, opacity: 0.5 }));
+      } else {
+        svg.appendChild(el("line", { x1: x(r.t) + w / 2, x2: x(r.t) + w / 2, y1: READ_Y + 2, y2: READ_Y + READ_H - 2, stroke: "#5b6878", "stroke-width": 1.2 }));
+      }
+    });
+
+    // Temperature line, broken at gaps, with out-of-range points in red.
+    var path = "", pen = false;
+    data.forEach(function (r) {
+      if (r.t > cur || r.temp === null) { pen = false; return; }
+      path += (pen ? "L" : "M") + x(r.t).toFixed(1) + " " + y(r.temp).toFixed(1);
+      pen = true;
+    });
+    if (path) svg.appendChild(el("path", { d: path, fill: "none", stroke: "#23364f", "stroke-width": 2, "stroke-linejoin": "round" }));
+    data.forEach(function (r) {
+      if (r.t > cur || r.temp === null) return;
+      if (r.temp > set.high || r.temp < set.low) svg.appendChild(el("circle", { cx: x(r.t), cy: y(r.temp), r: 2.8, fill: "#b42318" }));
+    });
+
+    // Alerts and acknowledgments that have happened by now.
+    var labelsAt = [];
+    (res.ok ? res.alerts : []).forEach(function (a) {
+      if (a.t > cur) return;
+      var ax = x(a.t);
+      svg.appendChild(el("line", { x1: ax, x2: ax, y1: TOP, y2: READ_Y + READ_H, stroke: "#b42318", "stroke-width": 2 }));
+      var ly = TOP + 52 + (labelsAt.filter(function (p) { return Math.abs(p - ax) < 120; }).length * 28);
+      labelsAt.push(ax);
+      var right = ax < W - 170;
+      var tag = el("text", { x: right ? ax + 5 : ax - 5, y: ly, "font-size": 11, "font-weight": 700, fill: "#b42318", "text-anchor": right ? "start" : "end" },
+        (a.kind === "no-data" ? "No-data alert " : "Alert ") + C.clock(a.t));
+      svg.appendChild(tag);
+      if (a.ack && a.ack.t <= cur) {
+        var kx = x(a.ack.t);
+        svg.appendChild(el("line", { x1: kx, x2: kx, y1: TOP, y2: READ_Y + READ_H, stroke: "#23364f", "stroke-width": 2, "stroke-dasharray": "3 2" }));
+        svg.appendChild(el("text", { x: right ? kx + 5 : kx - 5, y: ly + 13, "font-size": 10.5, fill: "#23364f", "text-anchor": right ? "start" : "end" }, "Ack " + C.clock(a.ack.t)));
+      }
+    });
+
+    overlays.forEach(function (o) { svg.appendChild(o); });
+
+    // Not yet played: a soft veil.
+    if (cur < end - STEP) {
+      svg.appendChild(el("rect", { x: x(cur), y: TOP, width: W - R - x(cur), height: READ_Y + READ_H - TOP, fill: "#ffffff", opacity: 0.55 }));
+    }
+    // Cursor.
+    svg.appendChild(el("line", { x1: x(cur), x2: x(cur), y1: TOP - 6, y2: READ_Y + READ_H + 4, stroke: "#0e1b2d", "stroke-width": 1.5 }));
+    svg.appendChild(el("circle", { cx: x(cur), cy: TOP - 6, r: 4, fill: "#ffc400", stroke: "#0e1b2d" }));
+    svg.appendChild(el("text", { x: W - R, y: AXIS_Y + 26, "font-size": 10, fill: "#8a96a6", "text-anchor": "end" }, "Simulated data. Fictional shipment."));
+
+    draw.x = x; draw.end = end;
+  }
+
+  // ---------- the rest of the page ----------
+  function readingAt(t) {
+    var d = shipment().data;
+    var i = Math.min(d.length - 1, Math.max(0, Math.floor(t / STEP)));
+    var lastSeen = null;
+    for (var k = i; k >= 0; k--) if (d[k].temp !== null) { lastSeen = d[k]; break; }
+    return { r: d[i], lastSeen: lastSeen };
+  }
+
+  function updateNow() {
+    var res = state.res, set = res.ok ? res.settings : C.cleanSettings(C.DEFAULTS);
+    var now = readingAt(state.cursor), r = now.r;
+    $("nowTime").textContent = C.clock(r.t);
+    if (r.temp === null) {
+      $("nowTemp").textContent = "None";
+      var since = now.lastSeen ? r.t - now.lastSeen.t : r.t + STEP;
+      $("nowStatus").innerHTML = '<span class="pill s-unknown">Unknown</span> <span class="small muted">no reading for ' + esc(C.span(since)) + "</span>";
+      $("nowDoor").textContent = "Unknown";
+    } else {
+      $("nowTemp").textContent = r.temp.toFixed(1) + " °C (" + C.toF(r.temp).toFixed(1) + " °F)";
+      var st = C.statusOf(r, set);
+      $("nowStatus").innerHTML = st === "in" ? '<span class="pill s-in">In range</span>'
+        : '<span class="pill s-out">' + (st === "high" ? "Above limit" : "Below limit") + "</span>";
+      $("nowDoor").textContent = r.door === 1 ? "Open" : "Closed";
+    }
+  }
+
+  function updateLog() {
+    var ul = $("log");
+    ul.innerHTML = "";
+    if (!state.res.ok) return;
+    var shown = state.res.events.filter(function (e) { return e.t <= state.cursor; });
+    if (!shown.length) {
+      ul.innerHTML = '<li><time>' + C.clock(0) + '</time><span class="muted">Shipment leaves Warehouse North. Press Play.</span></li>';
+      return;
+    }
+    shown.forEach(function (e) {
+      var li = document.createElement("li");
+      li.innerHTML = "<time>" + C.clock(e.t) + '</time><span class="' + esc(e.kind) + '">' + esc(e.text) + "</span>";
+      ul.appendChild(li);
+    });
+    ul.scrollTop = ul.scrollHeight;
+  }
+
+  function pendingAlert() {
+    if (!state.res.ok) return null;
+    var cur = state.cursor;
+    for (var i = 0; i < state.res.alerts.length; i++) {
+      var a = state.res.alerts[i];
+      if (a.t <= cur && (!a.ack || a.ack.t > cur)) return a;
+    }
+    return null;
+  }
+
+  function updateAlertBar() {
+    var a = pendingAlert(), bar = $("alertbar");
+    if (!a) { bar.classList.remove("show"); return; }
+    bar.classList.add("show");
+    bar.dataset.alertId = a.id;
+    $("alertText").textContent = a.kind === "no-data"
+      ? "No-data alert at " + C.clock(a.t) + ": nothing from the logger since " + (a.lastSeenT === null ? "the start" : C.clock(a.lastSeenT)) + "."
+      : "Out-of-range alert at " + C.clock(a.t) + ": " + (a.direction === "high" ? "above" : "below") + " the limit since " + C.clock(a.runStartT) + ".";
+    $("ackHint").textContent = a.ack
+      ? "If nobody acknowledges, " + a.ack.by + " does at " + C.clock(a.ack.t) + "."
+      : "Not acknowledged yet.";
+  }
+
+  function updateSummary() {
+    var box = $("summary"), res = state.res;
+    if (!res.ok) { box.innerHTML = '<p class="error">' + esc(res.error) + "</p>"; return; }
+    if (!atEnd()) {
+      box.innerHTML = '<div class="wait">Play to the end, or press Skip to end, to see the answer.</div>';
+      return;
+    }
+    var tempAlert = res.alerts.filter(function (a) { return a.kind === "temperature"; })[0];
+    var first = res.alerts[0];
+    box.innerHTML =
+      '<div class="verdict v-' + esc(res.verdict.key) + '"><h3>' + esc(res.verdict.title) + "</h3><p>" + esc(res.verdict.text) + "</p></div>" +
+      '<dl class="stats">' +
+      "<div><dt>Readings out of range</dt><dd>" + esc(C.span(res.minutes.out)) + "</dd></div>" +
+      "<div><dt>No readings (unknown)</dt><dd>" + esc(C.span(res.minutes.unknown)) + "</dd></div>" +
+      "<div><dt>First alert</dt><dd>" + (first ? esc((first.kind === "no-data" ? "No data, " : "Out of range, ") + C.clock(first.t)) : "None") + "</dd></div>" +
+      "<div><dt>Acknowledged</dt><dd>" + (first ? (first.ack ? esc(C.clock(first.ack.t) + ", " + C.later(first.ackAfterMin, " later")) : "Not acknowledged") : "Nothing to acknowledge") + "</dd></div>" +
+      "</dl>" +
+      (first && first.ack ? '<p class="small muted" style="margin:10px 0 0">Acknowledged by ' + esc(first.ack.by) + ".</p>" : "") +
+      (!tempAlert && res.quietExcursions.length ? '<p class="small muted" style="margin:10px 0 0">The reading was out of range for ' + esc(C.span(res.minutes.out)) + ", shorter than the alert delay, so no out-of-range alert fired.</p>" : "") +
+      (res.gaps.length ? '<p class="small muted" style="margin:10px 0 0">Worst case, the air was out of range for up to ' + esc(C.span(res.worstCaseOutMin)) + ". The data can't rule that out.</p>" : "");
+  }
+
+  function updateHandoff() {
+    var wrap = $("handoffWrap"), res = state.res;
+    if (!res.ok || !atEnd()) {
+      wrap.innerHTML = '<div class="wait">The handoff note appears when the replay reaches the end of the shipment.</div>';
+      return;
+    }
+    wrap.innerHTML = '<p class="small muted" style="margin:0 0 8px">Ready to paste into an email, ticket or shift log. You can edit it here first. It leaves the product decision to a person.</p>' +
+      '<textarea id="handoff" aria-label="Handoff note" spellcheck="false"></textarea>' +
+      '<div class="controls" style="margin:10px 0 0"><button type="button" class="primary" id="copy">Copy handoff</button><span id="copied" class="copied" aria-live="polite"></span></div>';
+    $("handoff").value = C.handoff(shipment(), res);
+    $("copy").addEventListener("click", copyHandoff);
+  }
+
+  function copyHandoff() {
+    var ta = $("handoff");
+    var done = function () { $("copied").textContent = "Copied"; setTimeout(function () { var c = $("copied"); if (c) c.textContent = ""; }, 2000); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); document.execCommand("copy"); done(); });
+    } else { ta.select(); document.execCommand("copy"); done(); }
+  }
+
+  var lastEndState = null;
+  function render() {
+    draw();
+    updateNow();
+    updateLog();
+    updateAlertBar();
+    var endState = atEnd() + "|" + JSON.stringify(state.res.ok ? [state.res.settings, state.acks] : state.res.error) + state.id;
+    if (endState !== lastEndState) { updateSummary(); updateHandoff(); lastEndState = endState; }
+    $("play").textContent = state.playing ? "Pause" : (atEnd() ? "Replay" : (state.cursor > 0 ? "Resume" : "Play"));
+  }
+
+  // ---------- playback ----------
+  var lastFrame = null;
+  function tick(ts) {
+    if (!state.playing) return;
+    if (lastFrame === null) lastFrame = ts;
+    var dt = Math.min(0.1, (ts - lastFrame) / 1000);
+    lastFrame = ts;
+    var prev = state.cursor;
+    var next = Math.min(lastT(), prev + dt * parseFloat($("speed").value));
+    if ($("pauseOnAlert").checked && state.res.ok) {
+      for (var i = 0; i < state.res.alerts.length; i++) {
+        var a = state.res.alerts[i];
+        if (a.t > prev && a.t <= next && !state.pausedFor[a.id]) {
+          state.pausedFor[a.id] = true;
+          state.cursor = a.t;
+          stop();
+          render();
+          var input = $("ackName");
+          if (input) input.focus({ preventScroll: true });
+          return;
+        }
+      }
+    }
+    state.cursor = next;
+    if (atEnd()) { stop(); }
+    render();
+    if (state.playing) requestAnimationFrame(tick);
+  }
+
+  function play() {
+    if (atEnd()) { state.cursor = 0; state.pausedFor = {}; }
+    state.playing = true;
+    lastFrame = null;
+    render();
+    requestAnimationFrame(tick);
+  }
+  function stop() { state.playing = false; lastFrame = null; }
+
+  // ---------- wiring ----------
+  function scrubTo(evt) {
+    var svg = $("chart"), box = svg.getBoundingClientRect();
+    var vx = (evt.clientX - box.left) / box.width * W;
+    var t = (vx - L) / (W - L - R) * draw.end;
+    t = Math.max(0, Math.min(lastT(), Math.round(t / STEP) * STEP));
+    stop();
+    state.cursor = t;
+    render();
+  }
+
+  function init() {
+    buildPicker();
+    ["low", "high", "delay", "nodata"].forEach(function (id) {
+      $(id).addEventListener("input", onSettingsChange);
+      $(id).addEventListener("change", onSettingsChange);
+    });
+    $("resetSettings").addEventListener("click", function () {
+      $("low").value = C.DEFAULTS.low; $("high").value = C.DEFAULTS.high;
+      $("delay").value = String(C.DEFAULTS.delayMin); $("nodata").value = String(C.DEFAULTS.noDataMin);
+      onSettingsChange();
+    });
+    $("play").addEventListener("click", function () { if (state.playing) { stop(); render(); } else play(); });
+    $("restart").addEventListener("click", function () { stop(); state.cursor = 0; state.pausedFor = {}; state.acks = {}; recompute(); });
+    $("skip").addEventListener("click", function () { stop(); state.cursor = lastT(); render(); });
+    $("ackBtn").addEventListener("click", function () {
+      var id = $("alertbar").dataset.alertId;
+      if (!id) return;
+      var name = $("ackName").value.trim() || "You (demo visitor)";
+      state.acks[id] = { by: name, t: Math.round(state.cursor) };
+      recompute();
+    });
+    var svg = $("chart"), dragging = false;
+    svg.addEventListener("pointerdown", function (e) { dragging = true; svg.setPointerCapture(e.pointerId); scrubTo(e); });
+    svg.addEventListener("pointermove", function (e) { if (dragging) scrubTo(e); });
+    svg.addEventListener("pointerup", function () { dragging = false; });
+    svg.addEventListener("pointercancel", function () { dragging = false; });
+    choose(state.id);
+  }
+
+  init();
+})();
+
+</script>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a42c2b35fed74b96b82178d8495a2344"}'></script>
+</body>
+</html>
