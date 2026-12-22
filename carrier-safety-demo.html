@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Compare two fictional sample records in Donald Lawrence’s carrier due-diligence demo."><title>Carrier Safety Due-Diligence Demo | Donald Lawrence</title><style>
 :root{--navy:#13233a;--ink:#172b40;--blue:#07546d;--label:#41576b;--bg:#f4f7fb;--line:#ccdbe4;--white:#fff}*{box-sizing:border-box}body{margin:0;font:1rem/1.6 system-ui,sans-serif;color:var(--ink);background:var(--bg)}header,main,footer{width:min(100% - 2rem,54rem);margin:auto}header{padding:1.2rem 0}a{color:var(--blue);text-underline-offset:.2em}a:focus-visible,summary:focus-visible,.table-wrap:focus-visible{outline:3px solid #006a86;outline-offset:4px}.hero,details{padding:clamp(1rem,3vw,2rem);border:1px solid var(--line);border-radius:1rem;background:var(--white);box-shadow:0 8px 24px #172b400a}.eyebrow{font-weight:750;color:#0b5364;text-transform:uppercase;letter-spacing:.1em;font-size:.8rem;margin-top:0}h1{font-size:clamp(2.05rem,5vw,3.5rem);line-height:1.05;margin:.3em 0;color:var(--navy)}.warning{background:#fff1ce;border-left:4px solid #946300;padding:.8rem 1rem;border-radius:.35rem;margin:1.25rem 0 0}details{margin:1rem 0}summary{cursor:pointer}summary span{display:block;margin-left:1.35rem;color:var(--label)}.report{border-top:1px solid var(--line);margin-top:1.25rem}.table-wrap{overflow-x:auto}table{width:100%;min-width:27rem;border-collapse:collapse;text-align:left}caption{text-align:left;font-weight:700;margin-bottom:.5rem}td,th{padding:.55rem;border-bottom:1px solid var(--line)}.muted{color:var(--label);font-size:.9rem}footer{padding:1rem 0 2rem}
-</style></head><body><header><a href="/#projects">← Back to selected projects</a></header><main><div class="hero"><p class="eyebrow">Fleet operations · Python project</p><h1>Carrier Safety Due-Diligence Demo</h1><p>What would you double-check before tendering a load? Compare two sample carrier records to see which details are worth a closer look.</p><p class="warning"><strong>Fictional data, not a DOT safety rating, not a live lookup.</strong> This page does not evaluate real carriers, accept USDOT numbers, or query FMCSA.</p></div><h2>Choose a sample carrier</h2>
+.pickup{margin:2.2rem 0 1.2rem;padding:clamp(.85rem,3vw,1.7rem);background:#fbf5e8;border:1px solid #b7ac93;border-top:5px solid #226053;border-radius:1rem}.pickup .eyebrow{color:#78412b}.pickup h2{margin:.1rem 0 .5rem}.pickup label{display:block;font-weight:750}.pickup select{display:block;width:100%;max-width:36rem;min-height:44px;margin:.4rem 0;padding:.45rem;border:1px solid #536761;border-radius:.4rem;background:white;color:var(--ink);font:inherit}.pickup select:focus-visible{outline:3px solid #006a86;outline-offset:4px}.pickup .decision{background:#e0eee7;border-left:4px solid #226053;padding:.6rem .75rem;margin:.75rem 0;font-weight:750}.pickup .decision[data-state=hold],.pickup .decision[data-state=review]{background:#fff1ce;border-color:#946300}.pickup .audit{padding-left:1.25rem}.pickup .audit li{margin:.55rem 0;overflow-wrap:anywhere}.pickup[hidden]{display:none}
+</style></head><body><header><a href="/#projects">← Back to selected projects</a></header><main><div class="hero"><p class="eyebrow">Fleet operations · Python project</p><h1>Carrier Safety Due-Diligence Demo</h1><p>What would you double-check before tendering a load? Compare two sample carrier records to see which details are worth a closer look.</p><p class="warning"><strong>Fictional data, not a DOT safety rating, not a live lookup.</strong> This page does not evaluate real carriers, accept USDOT numbers, or query FMCSA.</p></div><p><a href="#verify-at-pickup">Skip to Stage 2: Verify at Pickup</a></p><h2>Stage 1: Choose a sample carrier</h2>
 <details name="carrier" open><summary><strong>Sample Freight Lines LLC</strong><span>Fictional USDOT 9900001. No review flags in this sample.</span></summary>
     <section class="report"><h2>Sample Freight Lines LLC</h2><p>Noblesville, IN · Active · Interstate · 120 power units · 131 drivers</p>
     <p><strong>Simulated rating field:</strong> Satisfactory (2021-05-14)<br><strong>Sample MCS-150 update:</strong> 2025-11-03</p>
@@ -18,5 +19,53 @@
     <p class="muted">Reference rates are fixed project values, not current data. Inspection categories can overlap.</p>
     <h3>Crash context</h3><p>3 fictional crashes: 1 fatal, 1 injury, 1 tow-away. Counts do not establish fault.</p>
     <h3>What the demo surfaced</h3><ul><li><strong>Medium:</strong> Safety rating is Conditional.</li><li><strong>Medium:</strong> Vehicle out-of-service rate 37.5% (18 of 48) vs. 22.26% national average: above the average.</li><li><strong>Medium:</strong> Driver out-of-service rate 8.2% (7 of 85) vs. 6.67% national average: above the average.</li><li><strong>Medium:</strong> MCS-150 last updated 2024-04-10, more than 24 months ago. Carriers must update it every 24 months or risk deactivation.</li><li><strong>Info:</strong> 1 crash(es) with a fatality in the window. Crash records don&#x27;t show who was at fault.</li></ul></section></details>
+<section class="pickup" id="verify-at-pickup" aria-labelledby="pickup-heading"><p class="eyebrow">Stage 2 · Fictional dock-side exercise</p><h2 id="pickup-heading">Verify at Pickup</h2><p>A carrier record helps you decide whether to tender. It does not tell you whether the truck at the dock is the one you approved. Run a pickup case below.</p><p class="muted">No live carrier records, credentials, bank details, pickup codes or location are collected. The code check is a simulation, not an authentication system.</p>
+<label for="pickup-case">Choose a fictional pickup case</label><select id="pickup-case"><option value="match">Matching carrier and equipment</option><option value="equipment">Different equipment arrives</option><option value="contact">Recent contact and payment changes</option><option value="payment">Payment change only</option><option value="missingCode">Pickup code is missing</option><option value="invalidCode">Pickup code is invalid or already used</option><option value="gps">GPS signal is missing</option><option value="confirmed">Contact change independently verified</option></select>
+<h3>Suggested next step</h3><p class="decision" id="pickup-decision" role="status" aria-atomic="true">Turn on JavaScript to run the fictional checks.</p>
+<h3>Simulated audit trail</h3><ol class="audit" id="pickup-audit"></ol>
+<p><strong>Payment is a separate workflow.</strong> Route any bank or remittance changes to finance for independent verification using contact details already on file. Dock staff neither need bank details nor use a payment change to approve cargo release. Hold when the pickup evidence itself is unresolved.</p>
+<p class="muted">A legitimate truck substitution can happen. Pause and verify the change through the carrier contact already on file, confirm the replacement plate and VIN, then log approval under site policy. Never clear a pickup solely because a device is near the dock.</p></section>
 </main><footer><a href="https://github.com/dondavidlawrence/carrier-safety-lookup">View the Python project and methodology</a> · <a href="https://safer.fmcsa.dot.gov/">Open FMCSA SAFER for official records</a><p><a href="https://donalddlawrence.com/#contact">Talk with Don about fleet operations</a></p></footer><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a42c2b35fed74b96b82178d8495a2344"}'></script>
+<script>
+(() => {
+  'use strict';
+  const cases = {
+    match: {},
+    equipment: {equipment:'different'},
+    contact: {contact:'unverified', payment:true},
+    payment: {payment:true},
+    missingCode: {code:'missing'},
+    invalidCode: {code:'invalid'},
+    gps: {gps:'missing'},
+    confirmed: {contact:'verified'}
+  };
+  function check(c) {
+    const contact = c.contact || 'unchanged', equipment = c.equipment || 'match', code = c.code || 'valid', gps = c.gps || 'near';
+    const reasons = [
+      ['Carrier contact', contact==='unverified'?'Recent email or phone change is unresolved. Call the carrier using the number already on the approved record, not the new message.':contact==='verified'?'The contact change was independently confirmed with the approved carrier contact already on file.':'Sample pickup matches the contact on the approved record; no recent contact change is indicated.'],
+      ['Plate and VIN', equipment==='different'?'Approved sample plate DEMO-A17 and VIN label SAMPLE-VIN-41 do not match arriving plate DEMO-B28 and VIN label SAMPLE-VIN-52. Verify any substitution manually and update the approved record before moving on.':'Arriving plate DEMO-A17 and VIN label SAMPLE-VIN-41 match the approved sample record. These are not real identifiers.'],
+      ['One-time pickup code', code==='missing'?'No simulated code was presented. Hold and use the approved exception procedure.':code==='invalid'?'Simulated code is invalid or already used. Hold and confirm through dispatch; do not waive this check because other signals match.':'The fictional code is valid and unused for this example. No code is displayed or requested.'],
+      ['GPS proximity', gps==='missing'?'No simulated GPS signal. Document the gap and follow site policy for an alternate corroborating check. GPS is not identity proof.':'The fictional location is near the dock. It corroborates timing/location only; it does not prove carrier identity.'],
+      ['Payment check', c.payment?'New payment instructions are flagged for finance to independently verify using known contact information. This flag does not change the cargo decision.':'No change flagged in the separate payment workflow.']
+    ];
+    const state=contact==='unverified'||code!=='valid'?'hold':equipment==='different'||gps==='missing'?'review':'ready';
+    const action=state==='hold'?'Hold pickup: resolve the contact or code exception before release.':state==='review'?'Manual review: pause release and verify the exception under site policy.':'Ready for a human release decision: no unresolved pickup checks in this sample.';
+    return {state,action,reasons};
+  }
+  const select = document.getElementById('pickup-case'), decision=document.getElementById('pickup-decision'), audit=document.getElementById('pickup-audit');
+  function render(){
+    const output=check(cases[select.value] || cases.match);
+    decision.dataset.state=output.state;
+    decision.textContent=output.action;
+    audit.replaceChildren(...output.reasons.map(([title,body])=>{
+      const li=document.createElement('li'), strong=document.createElement('strong');
+      strong.textContent=title+': ';
+      li.append(strong,body);
+      return li;
+    }));
+  }
+  select.addEventListener('change',render);
+  render();
+})();
+</script>
 </body></html>
