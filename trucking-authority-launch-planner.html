@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trucking Authority Launch Planner | Donald D. Lawrence</title><style>
+:root{--ink:#182f34;--muted:#355055;--paper:#fffdf2;--cream:#f5efde;--teal:#205348;--rust:#903e2e;--line:#aaad92;--soft:#e1ebe0}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}.wrap{width:min(68rem,calc(100% - 2rem));margin:auto}header{background:#123538;color:var(--paper);border-bottom:5px solid #be8b54;padding:2.6rem 0 2rem}h1,h2,h3,legend{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.35rem,7vw,4.5rem);max-width:16ch;margin:.25em 0}h2{font-size:clamp(1.7rem,4vw,2.45rem);margin:0 0 .4em}h3{margin:0 0 .45em}p{margin:.5em 0 1em}.eyebrow{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:inherit}nav{display:flex;gap:.7rem 1.2rem;flex-wrap:wrap;margin-top:1rem}a{color:var(--teal);text-underline-offset:.16em;font-weight:700}header a{color:#fff1ca}.section,details,.result{margin:1.2rem 0;padding:clamp(.85rem,3vw,1.65rem);background:var(--paper);border:1px solid var(--line);border-radius:.65rem}.section{border-top:4px solid var(--teal)}.section details{padding:1rem}.callout{padding:.85rem;background:var(--soft);border-left:4px solid var(--teal)}.warning{background:#f6e7d4;border-color:var(--rust)}.grid,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem 1rem}.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem 1rem}fieldset{border:1px solid var(--line);border-radius:.5rem;padding:1rem;margin:1rem 0;min-width:0}legend{font-weight:800;font-size:1.15rem;padding:0 .35rem}label{color:var(--ink);font-weight:650;display:block}small,.muted{font-size:.9rem;color:var(--muted)}input:not([type=checkbox]),select{display:block;width:100%;min-height:44px;margin:.25rem 0;border:1px solid var(--teal);border-radius:.3rem;background:white;color:var(--ink);padding:.52rem;font:inherit}input[aria-invalid=true]{border:2px solid var(--rust)}:focus-visible{outline:3px solid #a14f27;outline-offset:3px}summary{cursor:pointer;font-weight:750;color:var(--teal)}label>input[type=checkbox]{width:1.1rem;height:1.1rem;margin:0 .5rem 0 0;accent-color:var(--teal)}.row{border-bottom:1px solid var(--line);padding:1rem 0}.row:last-child{border:0}.row p{margin:.35rem 0 .4rem}.state-label,.tag{display:inline-block;font-size:.77rem;font-weight:800;border:1px solid #858e79;border-radius:.9em;padding:.14rem .47rem;margin:.25rem .4rem .25rem 0;background:var(--soft);color:var(--ink)}.state-label.unknown{background:#faecd1}.state-label.na{background:#f1edde}.result{margin:0;padding:1rem}.result dl{margin:.4rem 0}.result dl div{display:flex;justify-content:space-between;gap:.45rem;border-bottom:1px solid #e3e2d6;padding:.32rem 0}.result dd{font-weight:760;white-space:nowrap;margin:0}.result dt{color:var(--muted)}.actions{display:flex;gap:.55rem;flex-wrap:wrap;padding:.5rem 0}button{cursor:pointer;min-height:44px;border:1px solid var(--teal);background:var(--teal);color:white;font:inherit;font-weight:750;padding:.5rem .8rem;border-radius:.33rem}button.secondary{background:var(--paper);color:var(--teal)}footer{padding:1rem 0 3rem}.status{min-height:1.5em}.section [hidden]{display:none}
+@media(max-width:620px){.grid,.results{grid-template-columns:1fr}header{padding-top:1.7rem}.result dt,.result dd{font-size:.94rem}}
+@media print{@page{margin:.55in}body,header,.section,.result{background:white;color:black}.wrap{width:100%}header{padding:0;border:0}.actions,nav,.store{display:none}.section,.result,details{box-shadow:none}.row,.result,fieldset{break-inside:avoid}input,select{border:0!important;min-height:0!important;padding:0!important}.section{padding:.4rem}.results{gap:.4rem}.result{padding:.4rem}.callout{background:white}}
+</style></head><body><header><div class="wrap"><p class="eyebrow">Donald D. Lawrence · Industry Resources</p><h1>Trucking Authority Launch Planner</h1><p>Compare four ways to start. Then work through the filings and safety questions that go with your plan.</p><nav aria-label="Planner sections"><a href="#compare">1. Compare startup costs</a><a href="#checklist">2. Build a checklist</a><a href="#sources">Official sources</a></nav></div></header>
+<main class="wrap"><noscript><p class="callout warning">Enable JavaScript in your browser to use the planner. No external JavaScript is loaded.</p></noscript>
+<section class="section" id="compare"><p class="eyebrow">Module 01 · Scenario math</p><h2>What does each path cost?</h2><p>Four starting points: lease onto a carrier or run under your own authority, with leased or purchased equipment. Numbers are editable and start with an illustration, not industry rates. Use quotes and contract terms for your own truck.</p><form id="money" novalidate>
+<fieldset><legend>Work and starting cash</legend><div class="formGrid" id="operating"></div></fieldset>
+<fieldset><legend>Operating arrangement</legend><p class="muted">Enter only your expenses. If the carrier covers a line, leave it out. Pick a gross rate before the carrier's share; use a separately estimated effective percentage if fuel surcharge or some revenue is excluded.</p><div class="grid"><div><h3>Lease onto a carrier</h3><div class="formGrid" id="leasedOn"></div></div><div><h3>Own authority</h3><div class="formGrid" id="ownAuth"></div></div></div></fieldset>
+<fieldset><legend>Equipment costs</legend><p class="muted">Use equipment-only amounts. Lease deposit or purchase down payment goes under upfront cash, not the monthly payment. Put purchase price here only if paying cash, with no loan payment.</p><div class="grid"><div><h3>Equipment lease</h3><div class="formGrid" id="eqLease"></div></div><div><h3>Equipment purchase</h3><div class="formGrid" id="eqBuy"></div></div></div></fieldset>
+<p id="errors" class="callout warning" role="alert" hidden></p><button type="submit">Calculate all four scenarios</button></form>
+<h3 style="margin-top:1.1rem">Comparison</h3><p id="calcStatus" class="muted" role="status">Initial illustration.</p><div id="results" class="results"></div>
+<details open><summary>Formulas and assumptions</summary><ul>
+<li><b>Loaded miles</b> = all miles × (1 − empty-mile percentage). <b>Fuel</b> = all miles ÷ MPG × diesel price. <b>Variable costs</b> = fuel + all miles × non-fuel variable cost per mile.</li>
+<li><b>Monthly expenses before carrier share</b> = variable costs + common fixed costs + authority-path fixed costs + fixed carrier deductions (lease-on only) + equipment payment. <b>Carrier share</b> = loaded miles × gross rate × carrier percentage (lease-on only). <b>Total expenses at your rate</b> = monthly expenses before share + carrier share.</li>
+<li><b>Gross break-even per all mile</b> = monthly expenses before share ÷ (1 − carrier percentage) ÷ all miles. <b>Gross break-even per loaded mile</b> uses loaded miles in the denominator. Expected after-expense cash = loaded miles × gross rate − total expenses. This is before income tax and excludes owner draw unless you put it in common fixed costs.</li>
+<li><b>Startup cash before reserve</b> = shared one-time costs + authority-path one-time costs + equipment upfront cash. <b>Downtime reserve</b> = no-driving fixed monthly cash burn × downtime days ÷ 30 + repair/shock buffer. <b>Cash target</b> = startup cash + downtime reserve. <b>Cash runway after startup</b> = max(0, cash available − startup cash) ÷ fixed monthly cash burn with no revenue. The reserve is part of that same cash, not a monthly expense. Runway assumes fixed bills remain due, but no mileage-linked costs or carrier revenue share.</li>
+</ul><p class="muted">Enter other non-fuel per-mile costs once (e.g., tolls or a maintenance allowance), compact fixed items once and one-time costs once. If a repair buffer overlaps your already-funded reserve, don't count the same cash twice. Upfront charges in this model are additional to recurring payments; don't enter a prepaid first payment again unless you intentionally need both in the cash plan. This model omits taxes, seasonality, invoice delays and financing structure unless reflected in your inputs; build a separate timing cushion from actual payment terms. No guarantee of earnings or approval.</p></details>
+<details><summary>Separate lease-purchase contract check</summary><p>Do not evaluate lease-purchase solely as a payment. Read the lease to the carrier and the equipment agreement separately. Compare total cost through title transfer (all payments, fees, purchase option and balloon) against a cash or financed purchase.</p><ul><li>Who holds title? Does the contract say when and how it transfers, and can you finance or operate elsewhere?</li><li>What counts as gross revenue? Check fuel surcharge, accessorials, settlements, admin deductions, insurance, chargebacks and permission to audit records.</li><li>Who pays for repairs, tires, towing, breakdown time or a substitute truck? Are maintenance deposits yours, refundable and reconciled?</li><li>What happens on early exit, default, low miles or termination? Can the carrier keep escrow or equipment payments? Review buyout, balloon, insurance and any personal guarantee.</li></ul><p><a href="https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-376" target="_blank" rel="noopener noreferrer">49 CFR Part 376: leasing rules where applicable</a>. Ask an independent transportation attorney about any contract ambiguity.</p></details>
+</section>
+<section class="section" id="checklist"><p class="eyebrow">Module 02 · Federal checklist</p><h2>Build a checklist for your setup</h2><p>Ordinary U.S. motor carriers hauling non-exempt general property for hire. This is a planning aid, not a determination of compliance or legal readiness. “Confirm first” is not “not applicable.” Marking all items reviewed does not authorize operation.</p><form id="rules"><div class="formGrid" id="selectors"></div></form><p id="scope" class="callout" role="status"></p><p id="progress" class="muted" role="status"></p><div id="items"></div></section>
+<section class="section" id="sources"><h2>Official sources</h2><p>Reviewed December 22, 2026. Check the issuing agency before you pay, file or begin operating. The planner does not transmit your inputs, submit forms, or look up your business. Links open official sites only when you choose them.</p><ul id="links"></ul></section>
+<section class="section store"><h2>More trucking resources</h2><p>The planner is free to use. If you want more guidance, choose the 8-page <i>Get Your Authority, Run It Right</i> PDF or the <i>Trucking Starter Bundle</i>, which adds the Driver File Kit, Cost Per Mile Calculator, and CDL study guide.</p><div class="actions"><a href="https://dondavidlawrence.gumroad.com/l/owner-operator-guide" target="_blank" rel="noopener noreferrer">View the 8-page PDF guide</a><a href="https://dondavidlawrence.gumroad.com/l/trucking-starter-bundle" target="_blank" rel="noopener noreferrer">View the four-product bundle</a></div></section>
+<section class="section"><h2>Keep or clear your work</h2><p>No name, contact information, VIN or USDOT number is requested. Inputs and progress, where browser storage is available, stay in this browser. On a shared device, use Reset when you’re done. A downloaded or printed copy may contain the estimates you entered.</p><div class="actions"><button type="button" id="print">Print / save as PDF</button><button type="button" id="export">Download plan as text</button><button type="button" class="secondary" id="reset">Reset local plan</button></div><p class="status muted" id="saveStatus" role="status"></p></section>
+</main><footer class="wrap muted">Planning aid · Illustrative inputs · Not legal, tax or financial advice</footer>
+<script>
+'use strict';
+const key='trucking-authority-launch-plan-v1', $=x=>document.getElementById(x), el=(tag,content)=>{const n=document.createElement(tag); if(content!=null)n.textContent=content;return n};
+const spec={
+ operating:[['miles','Monthly miles, loaded + empty',8500],['empty','Empty miles (%)',15,100],['rate','Gross rate per loaded mile ($)',2.8],['mpg','Average fuel economy (MPG)',6.5,null,.01],['diesel','Diesel per gallon ($)',4],['variable','Other non-fuel cost per all mile ($)',.32],['common','Common fixed costs/month ($)',900],['one','Common one-time startup costs ($)',1000],['cash','Starting cash available ($)',22000],['days','No-revenue reserve days',30],['repair','One-time repair/shock buffer ($)',2500]],
+ leasedOn:[['share','Carrier share of gross (%)',22,99.99],['fee','Other fixed carrier deductions/month ($)',180],['leaseRun','Other fixed lease-on costs/month ($)',300],['leaseStart','One-time lease-on costs ($)',500]],
+ ownAuth:[['ownRun','Other fixed own-authority costs/month ($)',1600],['ownStart','One-time own-authority costs ($)',2600]],
+ eqLease:[['leasePay','Equipment lease payment/month ($)',2100],['leaseUp','Equipment lease upfront cash ($)',4000]],
+ eqBuy:[['buyPay','Equipment loan payment/month ($)',1800],['buyUp','Purchase down payment or cash price ($)',10000]]
+};
+const states='Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming'.split('|');
+const unsure=['unknown','Not sure'];
+const selectors={
+ base:['Base state',[unsure,...states.map(s=>[s,s])]],
+ operation:['Whose authority?',[unsure,['own','Own authority'],['lease','Lease onto a carrier']]],
+ commerce:['Shipment commerce (not just truck route)',[unsure,['inter','Interstate / part of an interstate shipment'],['intra','Intrastate only; shipment stays within one state']]],
+ cargo:['Cargo and business model',[unsure,['ordinary','For hire: non-exempt general property'],['special','Household goods, hazmat, passengers, exempt, private or other']]],
+ cmv:['Federal USDOT weight measure (greater applicable GVWR, GCWR or actual weight)',[unsure,['heavy','10,001 lb or more'],['light','10,000 lb or less']]],
+ fuel:['Will you run in two or more member jurisdictions with qualifying equipment?', [unsure,['yes','Yes: over 26,000 lb, or power unit has 3+ axles'],['no','No: route or equipment threshold is not met']]],
+ hvut:['Vehicle taxable gross weight (IRS measure)',[unsure,['yes','55,000 lb or more'],['no','Under 55,000 lb']]],
+ cdl:['Is a CDL required for the vehicle and work?', [unsure,['yes','Yes'],['no','No']]],
+ drivers:['Who drives?', [unsure,['self','Owner only'],['staff','Employees or additional drivers (including owner plus others)']]]
+};
+const sources={
+ motus:['FMCSA: Move into Motus','https://www.fmcsa.dot.gov/registration/move-motus'],
+ faq:['FMCSA: registration modernization and application FAQs','https://www.fmcsa.dot.gov/registration/modernization-faqs'],
+ portal:['Motus: DOT registration and company search','https://motus.dot.gov/'],
+ verify:['FMCSA: check authority status in Motus','https://www.fmcsa.dot.gov/faq/how-can-i-check-status-my-operating-authority-mcffmx-number-registration-andor-application-and'],
+ dot:['FMCSA: Do I need a USDOT number?','https://www.fmcsa.dot.gov/registration/do-i-need-usdot-number'],
+ authority:['FMCSA: who needs operating authority?','https://www.fmcsa.dot.gov/faq/what-operating-authority-mc-number-and-who-needs-it'],
+ insurance:['FMCSA: insurance filing requirements','https://www.fmcsa.dot.gov/registration/insurance-filing-requirements'],
+ boc:['FMCSA: process agents and BOC-3','https://www.fmcsa.dot.gov/registration/process-agents'],
+ usagov:['USAGov: state motor vehicle agency links','https://www.usa.gov/state-motor-vehicle-services'],
+ indiana:['Indiana DOR Motor Carrier Services','https://www.in.gov/dor/motor-carrier-services/index'],
+ ifta:['IFTA Inc.: membership and program information','https://www.iftach.org/'],
+ irp:['Indiana State Police: IRP overview and qualification','https://www.in.gov/isp/commands/commercial-vehicle-enforcement/international-registration-plan/'],
+ ucr:['Unified Carrier Registration Plan','https://plan.ucr.gov/'],
+ irs:['IRS: current Form 2290 instructions','https://www.irs.gov/instructions/i2290'],
+ dq:['eCFR: 49 CFR §391.51, driver qualification files','https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-391/subpart-F/section-391.51'],
+ cdl:['FMCSA: CDL driver requirements','https://www.fmcsa.dot.gov/registration/commercial-drivers-license/drivers'],
+ clear:['FMCSA Clearinghouse: owner-operators','https://clearinghouse.fmcsa.dot.gov/FAQ/Topics/Owner-Operators'],
+ employer:['FMCSA Clearinghouse: employer queries and consent','https://clearinghouse.fmcsa.dot.gov/FAQ/Topics/queries-and-consent-requests'],
+ hos:['FMCSA: summary of HOS rules','https://www.fmcsa.dot.gov/regulations/hours-service/summary-hours-service-regulations'],
+ eld:['FMCSA: ELD rule and exceptions','https://www.fmcsa.dot.gov/hours-service/elds/general-information-about-eld-rule'],
+ entrant:['FMCSA: New Entrant Safety Assurance Program','https://www.fmcsa.dot.gov/safety/new-entrant-safety-assurance-program'],
+ maint:['eCFR: 49 CFR Part 396 inspection and maintenance','https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-396'],
+ lease:['eCFR: 49 CFR Part 376 equipment leasing','https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-376']
+};
+function math(v,path,equip){
+ const pct=path==='lease'?v.share/100:0;
+ const startup=v.one+(path==='lease'?v.leaseStart:v.ownStart)+(equip==='lease'?v.leaseUp:v.buyUp);
+ const fixed=v.common+(path==='lease'?v.leaseRun+v.fee:v.ownRun)+(equip==='lease'?v.leasePay:v.buyPay);
+ const loaded=v.miles*(1-v.empty/100), variable=v.miles/v.mpg*v.diesel+v.miles*v.variable, base=fixed+variable;
+ const gross=loaded*v.rate,share=gross*pct,all=base+share,reserve=fixed*v.days/30+v.repair;
+ return {startup,fixed,loaded,variable,base,gross,share,all,reserve,target:startup+reserve,allmile:v.miles?base/(1-pct)/v.miles:null,loadmile:loaded?base/(1-pct)/loaded:null,net:gross-all,runway:fixed?Math.max(0,v.cash-startup)/fixed:null,gap:Math.max(0,startup+reserve-v.cash)};
+}
+const applies='Plan this',unknown='Confirm first',na='Not indicated',handoff='Coordinate with carrier';
+function branches(p){
+ const out=[], add=(id,state,title,body,...refs)=>out.push({id,state,title,body,refs});
+ if(p.cargo!=='ordinary'){
+  add('scope',unknown,p.cargo==='special'?'Specialized or out-of-scope operation':'Confirm business and cargo type','This MVP does not cover household goods, placarded hazmat, passengers, private or exempt operations, or specialized exceptions. Check FMCSA and the base-state motor-carrier agency before using this list.', 'motus','authority','usagov');
+  return out;
+ }
+ const inter=p.commerce==='inter', intra=p.commerce==='intra', own=p.operation==='own', leased=p.operation==='lease', heavy=p.cmv==='heavy', light=p.cmv==='light';
+ const reg=intra?unknown:inter?(own?applies:leased?handoff:unknown):unknown;
+ add('dot',intra?unknown:inter&&heavy?(leased?handoff:own?applies:unknown):inter&&light?unknown:unknown,'USDOT registration / responsible carrier',
+  intra?'Use the state agency. Some states require USDOT numbers for intrastate operations and use their own scope.':light?'Under the usual federal interstate weight trigger for property operations. Confirm separately whether authority, state rules, or another trigger needs a USDOT record; do not assume this weight waives authority.':leased?'Confirm who is the responsible motor carrier and which USDOT record, vehicle markings and contract will apply. Do not apply in your name solely because you own the truck.':'For ordinary interstate property at 10,001 lb or more, confirm your responsibility and use Motus for applicable registration. Do not share IDs in this planner.', 'dot','motus','faq','portal');
+ add('authority',reg,'Operating authority and activation',
+  intra?'Federal interstate authority is not indicated for purely intrastate shipments. Confirm state authority and verify the shipment is not part of an interstate move.':leased?'Confirm the leasing carrier holds active authority for the operation and that your dispatch and paperwork are under that carrier.':own&&inter?'Apply in Motus as appropriate. Before hauling regulated interstate freight for hire, confirm operating authority is active in Motus Public Company Search. Applied, pending or possession of a number alone does not authorize operation.':'Confirm the commerce and authority arrangement. Applying or having a USDOT number does not by itself allow regulated interstate for-hire operation.','authority','portal','verify');
+ add('filings',intra?unknown:reg,'BOC-3 and proof of insurance',
+  intra?'Confirm state process-agent and insurance requirements. Do not assume federal filings are needed for an intrastate-only scenario.':leased?'Confirm what the authorized carrier files and what coverage you must carry (including equipment and non-trucking use as relevant). Check deductions and exclusions in writing.':'When federal authority applies, arrange the process-agent designation (BOC-3) and required insurer filing; minimum coverage depends on the operation. Track filings and confirm activation, not just a policy quote.','boc','insurance','verify');
+ add('state',unknown,p.base==='unknown'?'Choose a base-state agency':'Contact the '+p.base+' motor-carrier agency',
+  'Confirm intrastate registration/permits and route-specific requirements (fuel or weight-distance taxes, registration and trip permits). The general state directory may send you to the DMV; ask for the motor-carrier revenue/permitting office. This planner does not infer state law.',...(p.base==='Indiana'?['indiana','usagov']:['usagov']));
+ const route=intra||p.fuel==='no'?na:inter&&p.fuel==='yes'?(leased?handoff:own?applies:unknown):unknown;
+ add('ifta-irp',route,'IFTA fuel tax and IRP apportioned registration',
+  'Confirm each program separately with the base jurisdiction for travel in multiple member jurisdictions. Common triggers include a power unit over 26,000 lb, three or more axles on the power unit, or a combination over 26,000 lb; verify program definitions, exceptions, reporting and temporary permits. If leased on, confirm who files and supplies credentials and mileage/fuel records.','ifta','irp');
+ add('ucr',intra?na:inter?(leased?handoff:own?applies:unknown):unknown,'Annual Unified Carrier Registration (UCR)',
+  'Confirm applicability to interstate operations with the UCR Plan; if leasing on, ask who is the registering carrier. Purely intrastate freight normally does not trigger UCR. Do not confuse UCR with federal operating authority or plates.','ucr');
+ add('hvut',p.hvut==='yes'?applies:p.hvut==='no'?na:unknown,'Heavy Vehicle Use Tax (Form 2290)',
+  'For a vehicle at 55,000 lb taxable gross weight or more, check filing obligations, first-use date, proof and any mileage-based suspension with IRS. Taxable gross weight is a separate IRS test; interstate travel is not required. Confirm the registered party if leased.','irs');
+ add('dq',intra?unknown:inter&&heavy?(leased?handoff:own?applies:unknown):unknown,'Driver qualification, CDL and medical',
+  (p.drivers==='staff'?'Set up qualification records and renewal tracking for each driver. ':p.drivers==='self'?'Verify how applicable qualification and medical records are maintained including for yourself. ':'Identify the driver arrangement and file custodian. ')+(p.cdl==='no'?'A non-CDL vehicle can still be subject to driver qualification, medical and safety rules.':'Confirm the CDL class, any applicable endorsements, medical certification and entry-level training requirements.')+' For intrastate, verify state rules.','dq','cdl');
+ add('drug',p.cdl==='no'?na:p.cdl==='yes'?(leased?handoff:own?applies:unknown):unknown,'CDL drug/alcohol program and Clearinghouse',
+  p.cdl==='no'?'Federal Part 382 employer testing is generally tied to CDL-required work; independently verify any other applicable program.':leased?'Confirm the authorized carrier’s testing/Clearinghouse program, enrollment and responsibilities before CDL-required safety-sensitive work.':p.drivers==='self'?'For your own CDL-required operation, set up the employer and driver roles and designate a consortium/third-party administrator (C/TPA); verify testing and Clearinghouse queries before covered work.': 'Confirm applicable testing program, pre-employment testing, Clearinghouse queries, ongoing random testing and records. An owner driving for their own business may also have employer and driver obligations.', 'clear','employer');
+ add('hos',inter&&heavy?(leased?handoff:own?applies:unknown):unknown,'Hours of service, records and ELD',
+  'Confirm applicable hours-of-service rules, required records and any specific exception before dispatch. An exception from ELD use does not necessarily exempt hours limits or time records. State rules may apply intrastate.','hos','eld');
+ add('new',intra?na:inter&&leased?handoff:inter&&own?applies:unknown,'New Entrant safety audit',
+  'If FMCSA enrolls your new interstate carrier, prepare qualification, HOS, inspection/maintenance, insurance and any applicable testing records. FMCSA generally performs a property-carrier audit within 12 months of beginning operation; the monitoring period is 18 months. Verify your notices. If leasing on, verify whose safety program applies.','entrant');
+ add('keep',inter&&heavy?(leased?handoff:own?applies:unknown):unknown,'Maintenance, filings and renewals',
+  'Identify who holds maintenance and inspection records. Calendar periodic inspections and applicable USDOT biennial updates, insurance and registration changes, annual UCR / plates, IFTA returns, 2290, and driver credential or medical renewals as applicable. Do not set a due date until your agency/record confirms it.','maint','motus','ucr','irs');
+ return out;
+}
+const flat=Object.values(spec).flat(), defaults=Object.fromEntries(flat.map(([k,,v])=>[k,v]));
+let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+let checked=saved.checked&&typeof saved.checked==='object'?saved.checked:{};
+let results=[],currentRows=[];
+const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}), rateFmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+for(const [group,items] of Object.entries(spec)){for(const [id,name,def,max,min] of items){const l=el('label',name), i=el('input'); i.id=id;i.type='number';i.inputMode='decimal';i.step='any';i.min=min??0;i.max=max??100000000;i.required=true;i.value=typeof saved.money?.[id]==='number'?saved.money[id]:def;l.append(i);$(group).append(l)}}
+for(const [id,[name,opts]] of Object.entries(selectors)){const l=el('label',name), s=el('select');s.id=id;for(const [value,label] of opts){const o=el('option',label);o.value=value;s.append(o)}if(opts.some(o=>o[0]===saved.rule?.[id]))s.value=saved.rule[id];l.append(s);$('selectors').append(l)}
+function readRules(){return Object.fromEntries(Object.keys(selectors).map(id=>[id,$(id).value]))}
+function readMoney(){return Object.fromEntries(flat.map(([id])=>[id,$(id).valueAsNumber]))}
+function save(verbose=false){try{const m=Object.fromEntries(Object.entries(readMoney()).filter(([,v])=>Number.isFinite(v)));localStorage.setItem(key,JSON.stringify({money:m,rule:readRules(),checked}));if(verbose)$('saveStatus').textContent='Saved in this browser.'}catch{if(verbose)$('saveStatus').textContent='Browser storage unavailable. Download or print to keep your work.'}}
+function link(ref){const [label,url]=sources[ref];const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+const fmt={money:n=>money.format(n),rate:n=>n===null?'Not available':rateFmt.format(n),run:n=>n===null?'Not modeled':n.toFixed(1)+' months',miles:n=>n.toLocaleString('en-US',{maximumFractionDigits:0})+' mi'};
+const metrics=[['Startup cash before reserve','startup','money'],['Downtime reserve','reserve','money'],['Cash target','target','money'],['Cash shortfall vs. target','gap','money'],['Monthly variable costs','variable','money'],['No-revenue fixed burn/month','fixed','money'],['Monthly costs before carrier share','base','money'],['Monthly carrier share','share','money'],['Total monthly costs at entered rate','all','money'],['Gross monthly revenue','gross','money'],['After-expense monthly cash','net','money'],['Gross break-even / all mile','allmile','rate'],['Gross break-even / loaded mile','loadmile','rate'],['Loaded miles','loaded','miles'],['No-revenue runway after startup','runway','run']];
+function renderMoney(interactive=false){
+ const v=readMoney(),bad=flat.filter(([id])=>!$(id).validity.valid||!Number.isFinite(v[id]));
+ flat.forEach(([id])=>$(id).setAttribute('aria-invalid',String(bad.some(b=>b[0]===id))));
+ $('errors').hidden=!bad.length;$('errors').textContent=bad.length?'Enter a value within the permitted range for: '+bad.map(r=>r[1]).join('; ')+'. MPG must be positive and carrier share below 100%.':'';
+ $('results').replaceChildren();results=[];
+ if(bad.length){$('calcStatus').textContent='No calculation until inputs are valid.';if(interactive)$(bad[0][0]).focus();return false}
+ for(const [path,pt] of [['lease','Lease onto carrier'],['own','Own authority']])for(const [eq,et] of [['lease','lease equipment'],['buy','purchase equipment']]){
+  const name=pt+' + '+et, r=math(v,path,eq);results.push({name,r});
+  const a=el('article'),dl=el('dl');a.className='result';a.append(el('h3',name));
+  for(const [label,k,f] of metrics){const row=el('div');row.append(el('dt',label),el('dd',fmt[f](r[k])));dl.append(row)}
+  a.append(dl);$('results').append(a);
+ }
+ $('calcStatus').textContent=v.empty===100||v.miles===0?'Updated. A zero-mile denominator cannot produce an applicable break-even rate.':'Four scenarios calculated using the values above.';
+ if(interactive)save(true);return true;
+}
+function renderRules(){
+ const p=readRules(), signature=JSON.stringify(p);
+ $('scope').textContent=p.cargo==='ordinary'?'Checklist for ordinary non-exempt for-hire property. “Plan this” means investigate or prepare; it does not certify a filing or status.':'Select ordinary non-exempt for-hire property for this MVP checklist. Otherwise use the agency referrals below.';
+ const entries=branches(p);currentRows=entries;const list=$('items');list.replaceChildren();
+ const have=()=>entries.filter(r=>r.state!==na&&checked[signature+r.id]===true).length;
+ const update=()=>$('progress').textContent=have()+' of '+entries.filter(r=>r.state!==na).length+' applicable or unresolved items marked reviewed.';
+ for(const row of entries){
+  const section=el('div');section.className='row';const tag=el('span',row.state);tag.className='state-label '+(row.state===na?'na':row.state===unknown?'unknown':'');
+  section.append(tag,el('h3',row.title),el('p',row.body));const ref=el('p');ref.className='muted';
+  row.refs.forEach((r,i)=>{if(i)ref.append(' · ');ref.append(link(r))});section.append(ref);
+  if(row.state!==na){const lab=el('label'), box=el('input');box.type='checkbox';const m=signature+row.id;box.checked=checked[m]===true;box.addEventListener('change',()=>{if(box.checked)checked[m]=true;else delete checked[m];update();save(true)});lab.append(box,'Reviewed: '+row.title);section.append(lab)}
+  list.append(section);
+ }
+ update();
+}
+$('money').addEventListener('submit',e=>{e.preventDefault();renderMoney(true)});
+$('money').addEventListener('input',()=>{renderMoney();save()});
+$('rules').addEventListener('change',()=>{renderRules();save(true)});
+for(const id of Object.keys(sources)){const li=el('li');li.append(link(id));$('links').append(li)}
+$('print').addEventListener('click',()=>window.print());
+$('export').addEventListener('click',()=>{
+ renderMoney();
+ const p=readRules(), sig=JSON.stringify(p), t=['TRUCKING AUTHORITY LAUNCH PLANNER','Planning estimates, not certification. Official sources reviewed 2026-12-22.','',
+ 'INPUTS', ...flat.map(([k,name])=>name+': '+$(k).value),'','CHECKLIST SETTINGS',...Object.entries(selectors).map(([id,[name]])=>name+': '+$(id).selectedOptions[0].textContent),'','SCENARIOS'];
+ if(!results.length)t.push('No valid financial results. See the planner for validation.');
+ for(const {name,r} of results)t.push('',name,...metrics.map(([label,k,f])=>label+': '+fmt[f](r[k])));
+ t.push('','FORMULAS',document.querySelector('#compare details ul').textContent.trim().replace(/\n[ \t]*/g,'\n'),'','CHECKLIST');
+ for(const r of currentRows)t.push('',(r.state===na?'':checked[sig+r.id]?'[Reviewed] ':'[Open] ')+r.state+': '+r.title,r.body,...r.refs.map(k=>sources[k].join(' — ')));
+ const url=URL.createObjectURL(new Blob([t.join('\n')],{type:'text/plain;charset=utf-8'})); const a=el('a');a.href=url;a.download='trucking-authority-launch-plan.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('saveStatus').textContent='Plan download requested.';
+});
+$('reset').addEventListener('click',()=>{
+ if(!window.confirm('Clear your estimates and all reviewed checkboxes from this browser?'))return;
+ checked={};for(const [id,value] of Object.entries(defaults))$(id).value=value;
+ for(const id of Object.keys(selectors))$(id).value='unknown';
+ try{localStorage.removeItem(key)}catch{}
+ renderMoney();renderRules();$('saveStatus').textContent='Local plan reset to the example.';
+});
+renderMoney();renderRules();
+</script></body></html>
