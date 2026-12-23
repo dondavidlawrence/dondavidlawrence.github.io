@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FMCSA ELD Checker | Registered and Revoked Device Demo | Donald D. Lawrence</title>
-<meta name="description" content="Practice checking sample ELD identifiers against dated FMCSA records. This is a demo, not a live device status lookup.">
+<title>FMCSA ELD Checker | Daily-Verified Registered and Revoked Devices | Donald D. Lawrence</title>
+<meta name="description" content="Search registered and revoked ELD records refreshed daily from FMCSA, or use a separate historical practice sample. Confirm status with FMCSA.">
 <link rel="canonical" href="https://donalddlawrence.com/eld-checker-demo.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="FMCSA ELD Checker | Registered and Revoked Device Demo">
-<meta property="og:description" content="Practice checking sample ELD identifiers against dated FMCSA records. This is a demo, not a live device status lookup.">
+<meta property="og:title" content="FMCSA ELD Checker | Daily-Verified Registered and Revoked Devices">
+<meta property="og:description" content="Search registered and revoked ELD records refreshed daily from FMCSA, or use a separate historical practice sample. Confirm status with FMCSA.">
 <meta property="og:url" content="https://donalddlawrence.com/eld-checker-demo.html">
 <meta name="twitter:card" content="summary_large_image">
 
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#102f3b;font:1rem/1.6 system-ui,sans-serif}main,nav{max-width:50rem;margin:auto;padding:1.25rem}a{color:#0b514a;text-underline-offset:.2em}h1{font-size:clamp(2rem,7vw,3.3rem);line-height:1.1;margin:.4em 0}h2{line-height:1.2}fieldset,form{margin:1rem 0}button,input{font:inherit}input{width:min(100%,22rem);padding:.65rem;border:1px solid #567169;border-radius:.4rem}button{cursor:pointer;border:1px solid #0b514a;border-radius:.4rem;padding:.55rem .8rem;color:#0b514a;background:white;min-height:44px}form button{background:#0b514a;color:white}label{display:block;font-weight:700}.row{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.35rem}.note,article{background:white;border:1px solid #c7d7d3;border-radius:.6rem;padding:1rem}.note{border-left:.35rem solid #ad6727}article{margin:.6rem 0}article h3{margin:0}.badge{font-weight:750}.revoked{color:#8c2e1a}:focus-visible{outline:3px solid #a55512;outline-offset:3px}footer{border-top:1px solid #c7d7d3;margin-top:2rem}button:hover{filter:brightness(.92)}
+[hidden]{display:none!important}fieldset.mode{border:1px solid #c7d7d3;border-radius:.6rem;padding:.65rem 1rem}.mode label{display:inline-flex;align-items:center;gap:.45rem;margin:.25rem 1rem .25rem 0}.mode input{width:auto;min-height:auto}.mode legend{font-weight:700;padding:0 .3rem}article{overflow-wrap:anywhere}
 </style><meta property="og:image" content="https://donalddlawrence.com/assets/share/eld-checker-demo.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,49 +19,127 @@
 <meta name="twitter:image" content="https://donalddlawrence.com/assets/share/eld-checker-demo.jpg">
 <meta name="twitter:image:alt" content="Electronic logging device status demo on dated FMCSA sample records">
 </head><body><nav aria-label="Portfolio"><a href="/projects.html#eld-checker-project">← Portfolio resources</a></nav><main>
-<p>Fleet compliance · Interactive sample</p><h1>ELD Checker</h1><p>Can you tell which device you have when two records share an identifier?</p>
-<p class="note"><strong>Dated sample · December 21, 2026.</strong> This demo uses three selected records from FMCSA. It does not check today’s status, cover all devices, or determine whether you can use one. <a href="https://eld.fmcsa.dot.gov/List">Check the official FMCSA lists</a> before acting.</p>
-<p><strong>Weekly live verification:</strong> The separate Python project reads both official FMCSA lists through a scheduled GitHub Actions check. <a href="https://github.com/dondavidlawrence/eld-checker/blob/main/results/latest.json">View the latest dated verification result</a>. This does not update the sample below or certify any device for use.</p>
-<form id="lookup"><label for="query">ELD identifier, device name, or model</label><div class="row"><input id="query" placeholder="Example: ABC281" maxlength="80" required><button type="submit">Check sample</button></div></form>
-<div class="row" aria-label="Sample searches"><button type="button" data-query="ABC281">Revoked example</button><button type="button" data-query="WLI001">Shared ID example</button><button type="button" data-query="ZZZ999">No-match example</button></div>
+<p>Fleet compliance · Daily-verified data and practice mode</p><h1>ELD Checker</h1><p>Search both FMCSA lists by ELD identifier, device name or model. A shared identifier can refer to different devices.</p>
+<p class="note"><strong>Daily-verified data, not real-time.</strong> The Python project reads both official lists daily. The lookup refuses failed or stale data (older than 36 hours). Registration is provider self-certification, not FMCSA endorsement; <a href="https://eld.fmcsa.dot.gov/List">check the official FMCSA lists</a> before acting. <a href="https://github.com/dondavidlawrence/eld-checker/blob/main/results/latest.json">View the latest dated verification result</a>.</p>
+<fieldset class="mode"><legend>Choose lookup mode</legend><label><input type="radio" name="lookup-mode" value="daily" checked> Daily-verified lookup</label><label><input type="radio" name="lookup-mode" value="practice"> Historical practice sample</label></fieldset>
+<p id="data-status" class="note" role="status">Loading the latest verified data…</p>
+<form id="lookup"><label for="query">ELD identifier, device name, or model</label><div class="row"><input id="query" placeholder="Example: ABC281" maxlength="80" required><button id="lookup-button" type="submit">Search daily data</button></div></form>
+<div id="practice-examples" class="row" aria-label="Practice searches" hidden><button type="button" data-query="ABC281">Revoked example</button><button type="button" data-query="WLI001">Shared ID example</button><button type="button" data-query="ZZZ999">No-match example</button></div>
 <section aria-live="polite" aria-atomic="true" id="results"><p>Pick an example or enter a device identifier to start.</p></section>
-<noscript>Enable JavaScript to try this demo, or use the official FMCSA link above.</noscript>
+<noscript>Enable JavaScript to use the lookup, or use the official FMCSA link above.</noscript>
 <footer><p><a href="https://github.com/dondavidlawrence/eld-checker">View the Python project</a> · <a href="https://eld.fmcsa.dot.gov/Support/_NewsAndEventCurrentPage">FMCSA notices</a></p></footer>
 </main><script>
 "use strict";
-const records=[{"name":"\"DataTrack247 ELD\"","model":"DT247-BT-ELD","id":"WLI001","status":"Registered","company":"Tamir Alima","date":null,"deadline":null},{"name":"ABC ELD","model":"ABCD","id":"ABC281","status":"Revoked","company":"ABC ELD LLC","date":"2026-12-15","deadline":"February 14, 2027"},{"name":"AIKS ELOG PICPLUS","model":"PCP4G","id":"WLI001","status":"Revoked","company":"AikSphere Technologies Inc","date":"2026-11-12","deadline":null}];
-const input=document.getElementById("query"), results=document.getElementById("results");
+const sampleRecords=[{"name":"\"DataTrack247 ELD\"","model":"DT247-BT-ELD","id":"WLI001","status":"Registered","company":"Tamir Alima","date":null,"deadline":null},{"name":"ABC ELD","model":"ABCD","id":"ABC281","status":"Revoked","company":"ABC ELD LLC","date":"2026-12-15","deadline":"February 14, 2027"},{"name":"AIKS ELOG PICPLUS","model":"PCP4G","id":"WLI001","status":"Revoked","company":"AikSphere Technologies Inc","date":"2026-11-12","deadline":null}];
+const DATA_URL="https://raw.githubusercontent.com/dondavidlawrence/eld-checker/main/results/eld-list.json";
+const MAX_AGE=36*60*60*1000;
 const normId=value=>value.trim().replace(/\s+/g,"").toUpperCase();
 const norm=value=>value.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const model=value=>norm(value).replace(/ /g,"");
-function find(query){
- const exact=records.filter(r=>r.id===normId(query));
- const term=norm(query);
- const matches=exact.length?exact:records.filter(r=>term && (model(r.model)===model(query)||(term.length>=3&&norm(r.name).includes(term))));
- return matches.sort((a,b)=>Number(b.status==="Revoked")-Number(a.status==="Revoked"));
+function validate(data,now=Date.now()){
+ if(!data || data.schema_version!==1 || data.status!=="Verified" ||
+   !Array.isArray(data.records) || !data.counts || data.source!=="https://eld.fmcsa.dot.gov/List") throw Error("Couldn't verify the latest FMCSA data.");
+ const checked=Date.parse(data.data_checked_at),attempt=Date.parse(data.attempted_at);
+ if(!Number.isFinite(checked)||!Number.isFinite(attempt)||checked>now+300000||attempt>now+300000||
+   now-checked>MAX_AGE||Math.abs(checked-attempt)>600000) throw Error("Couldn't verify: the daily data is stale or has an invalid date.");
+ const counts={registered:0,revoked:0};
+ for(const r of data.records){
+  if(!r||!["Registered","Revoked"].includes(r.status)||
+   !["id","name","model","company","listed_status"].every(k=>typeof r[k]==="string")||
+   (!r.id&&!r.name)||(r.date!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date))) throw Error("Couldn't verify: unexpected device data.");
+  if(r.status==="Revoked"?!/revoked/i.test(r.listed_status):r.listed_status.toLowerCase()!=="registered") throw Error("Couldn't verify: device status is inconsistent.");
+  counts[r.status.toLowerCase()]++;
+ }
+ if(counts.registered<1||counts.revoked<1||data.counts.registered!==counts.registered||data.counts.revoked!==counts.revoked) throw Error("Couldn't verify: both list counts must agree.");
+ return data;
+}
+function find(query,records){
+ const exact=records.filter(r=>normId(r.id)===normId(query));
+ const term=norm(query), m=model(query);
+ const rows=exact.length?exact:records.filter(r=>term && ((m&&model(r.model)===m)||(term.length>=3&&norm(r.name).includes(term))));
+ const distinct=new Map();
+ for(const r of rows){
+  const key=JSON.stringify([r.id,r.name,r.model,r.company,r.status,r.listed_status,r.date]);
+  if(!distinct.has(key)) distinct.set(key,r);
+ }
+ return [...distinct.values()].sort((a,b)=>Number(b.status==="Revoked")-Number(a.status==="Revoked")||a.name.localeCompare(b.name));
 }
 function add(root,tag,txt,cls){
- const el=document.createElement(tag);el.textContent=txt;if(cls)el.className=cls;root.appendChild(el);
+ const el=document.createElement(tag);el.textContent=txt;if(cls)el.className=cls;root.appendChild(el);return el;
 }
-function show(query){
+const input=document.getElementById("query"), results=document.getElementById("results"), statusBox=document.getElementById("data-status");
+const lookupButton=document.getElementById("lookup-button"), examples=document.getElementById("practice-examples");
+let activeMode="daily", requestNumber=0, activeChecked=null, controller=null;
+function timeLabel(iso){return new Date(iso).toISOString().replace("T"," ").slice(0,16)+" UTC";}
+function clearRequest(){requestNumber++;if(controller)controller.abort();controller=null;return requestNumber;}
+function unavailable(message){
+ activeChecked=null;statusBox.textContent=message;
+ results.replaceChildren();add(results,"h2","Couldn't verify");add(results,"p","No current device status is available. Check FMCSA's official lists before acting.");
+}
+async function loadDaily(query=""){
+ const token=clearRequest();activeChecked=null;
+ results.replaceChildren();statusBox.textContent="Loading the latest verified FMCSA data…";
+ add(results,"p","Checking the published daily data.");
+ controller=new AbortController();const currentController=controller;
+ const timer=setTimeout(()=>currentController.abort(),12000);
+ try{
+  // A cache-busting minute parameter and no-store prevent old successful reports
+  // from being reused when an unsuccessful refresh has been published.
+  const response=await fetch(DATA_URL+"?v="+Math.floor(Date.now()/60000),{signal:currentController.signal,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+  if(!response.ok)throw Error("Couldn't verify: the data file is unavailable.");
+  const data=validate(await response.json());
+  if(token!==requestNumber||activeMode!=="daily")return;
+  activeChecked=Date.parse(data.data_checked_at);
+  statusBox.textContent="Last verified: "+timeLabel(data.data_checked_at)+" · "+data.counts.registered.toLocaleString()+" registered rows · "+data.counts.revoked.toLocaleString()+" revoked rows. Daily copy, not an on-demand check.";
+  if(query.trim())show(query,data.records,false,data.data_checked_at);
+  else {results.replaceChildren();add(results,"p","Enter an ELD identifier, name or model to search the latest daily-verified records.");}
+ }catch(e){
+  if(token!==requestNumber||activeMode!=="daily")return;
+  unavailable(e.message&&e.message.startsWith("Couldn't verify")?e.message:"Couldn't verify: the daily data could not be loaded.");
+ }finally{clearTimeout(timer);if(token===requestNumber)controller=null;}
+}
+function show(query,records,practice,checkedAt){
  results.replaceChildren();
  if(!query.trim()){add(results,"p","Enter a device identifier, name, or model.");return;}
- const matches=find(query);
- if(!matches.length){add(results,"h2","Not found in this sample");add(results,"p","This does not establish whether "+query+" is on either official list.");return;}
- add(results,"h2",matches.length>1?"Multiple matches in this sample":matches[0].status+" in this sample");
+ const scope=practice?"this practice sample":"the dated FMCSA data";
+ const matches=find(query,records);
+ if(!matches.length){
+  add(results,"h2","Not found in "+scope);
+  add(results,"p",practice?"This does not establish whether "+query+" is on either official list.":"No matching row in the data checked "+timeLabel(checkedAt)+". Confirm the exact identifier/model with FMCSA.");
+  return;
+ }
+ add(results,"h2",matches.length>1?"Multiple matches in "+scope:matches[0].status+" in "+scope);
  if(matches.length>1)add(results,"p","The identifier alone is not enough. Compare the model and provider before choosing a record.");
+ if(!practice)add(results,"p","Data checked "+timeLabel(checkedAt)+". Registered means listed as self-certified by the ELD provider, not FMCSA endorsement.");
  for(const rec of matches){
   const card=document.createElement("article");results.appendChild(card);
-  add(card,"h3",rec.name+" · "+rec.id);
-  add(card,"p",rec.status+" in the dated sample",rec.status==="Revoked"?"badge revoked":"badge");
-  add(card,"p","Model: "+rec.model+" · Provider: "+rec.company);
+  add(card,"h3",rec.name+" · "+(rec.id||"Identifier not supplied"));
+  add(card,"p",(practice?rec.status+" in practice sample":(rec.listed_status||rec.status)+" in dated FMCSA data"),rec.status==="Revoked"?"badge revoked":"badge");
+  add(card,"p","Model: "+(rec.model||"Not supplied")+" · Provider: "+(rec.company||"Not supplied"));
   if(rec.date)add(card,"p","Recorded revocation date: "+rec.date+".");
-  if(rec.deadline)add(card,"p","The December 15 notice says to replace this device before "+rec.deadline+". Confirm with FMCSA before acting.");
-  if(rec.status==="Revoked"&&!rec.deadline)add(card,"p","This demo does not show a replacement deadline for this record. See FMCSA notices.");
+  if(practice&&rec.deadline)add(card,"p","The historical December 15 notice says to replace this device before "+rec.deadline+". Confirm with FMCSA before acting.");
+  if(rec.status==="Revoked"&&(!practice||!rec.deadline))add(card,"p","No replacement deadline is verified here. Review FMCSA notices for the exact device.");
  }
 }
-document.getElementById("lookup").addEventListener("submit",event=>{event.preventDefault();show(input.value);});
-for(const button of document.querySelectorAll("[data-query]"))button.addEventListener("click",()=>{input.value=button.dataset.query;show(input.value);});
+function setMode(mode){
+ clearRequest();activeMode=mode;activeChecked=null;examples.hidden=mode!=="practice";
+ lookupButton.textContent=mode==="practice"?"Check practice sample":"Search daily data";
+ if(mode==="practice"){
+  statusBox.textContent="Practice mode · Three selected historical records from December 21, 2026. Not a current lookup.";
+  results.replaceChildren();add(results,"p","Pick a practice example or enter a device identifier.");
+ }else loadDaily(input.value);
+}
+document.getElementById("lookup").addEventListener("submit",event=>{
+ event.preventDefault();const q=input.value.trim();
+ if(activeMode==="practice")show(q,sampleRecords,true,null);else loadDaily(q);
+});
+for(const radio of document.querySelectorAll("[name=lookup-mode]"))radio.addEventListener("change",()=>{if(radio.checked)setMode(radio.value);});
+for(const button of document.querySelectorAll("[data-query]"))button.addEventListener("click",()=>{
+ input.value=button.dataset.query;show(input.value,sampleRecords,true,null);
+});
+// A page left open must not keep displaying records past their freshness limit.
+setInterval(()=>{if(activeMode==="daily"&&activeChecked!==null&&Date.now()-activeChecked>MAX_AGE)unavailable("Couldn't verify: the daily data is stale.");},60000);
+loadDaily();
 </script>
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a42c2b35fed74b96b82178d8495a2344"}'></script>
 </body></html>
