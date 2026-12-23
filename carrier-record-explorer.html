@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carrier Record Explorer | Public FMCSA Data</title><meta name="description" content="Look up selected public FMCSA census and inspection records by USDOT number. See source dates and count denominators, then verify on SAFER."><link rel="canonical" href="https://donalddlawrence.com/carrier-record-explorer.html"><meta property="og:type" content="website"><meta property="og:title" content="Carrier Record Explorer | Public FMCSA Data"><meta property="og:description" content="Search a USDOT number and review public census and inspection records, then verify with FMCSA SAFER. No risk or approval score."><meta property="og:url" content="https://donalddlawrence.com/carrier-record-explorer.html"><meta property="og:image" content="https://donalddlawrence.com/social-preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Donald Lawrence, operations leadership and applied AI"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://donalddlawrence.com/social-preview.jpg"><style>
+:root{color-scheme:light;--ink:#172f33;--paper:#fffaf0;--cream:#f5eddb;--teal:#173e3f;--muted:#425854;--line:#b9aa88;--rust:#903e2e}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 system-ui,sans-serif}.wrap{width:min(64rem,calc(100% - 1.5rem));margin:auto}header{background:var(--teal);border-bottom:5px solid #d6aa78;color:white;padding:1.5rem 0}header a{color:#ffe5ac}main{padding:1.15rem 0 2rem}h1,h2,h3{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.25rem,8vw,4rem);margin:.35em 0}h2{margin:.15em 0 .5em}h3{font-size:1.2rem;margin:.15em 0 .5em}.panel,.card{background:var(--paper);border:1px solid var(--line);border-radius:.65rem;margin:1rem 0;padding:clamp(.75rem,3vw,1.2rem);overflow-wrap:anywhere}.panel{border-top:4px solid var(--teal)}p{margin:.3em 0 .7em}a{color:#16524c;text-underline-offset:.18em;font-weight:700}.path{display:flex;flex-wrap:wrap;gap:.25rem 1rem}.path a{display:inline-flex;align-items:center;min-height:44px}label{font-weight:800;display:block}input,button{font:inherit;border:1px solid #3e645f;border-radius:.35rem;min-height:44px;padding:.5rem .65rem}input{background:white;max-width:100%;width:15rem;margin:.35rem .4rem .35rem 0}button{background:var(--teal);color:white;font-weight:700;cursor:pointer}button[hidden],section[hidden],p[hidden]{display:none}input[aria-invalid=true]{border:2px solid var(--rust)}:focus-visible{outline:3px solid #a65722;outline-offset:4px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.grid .card{margin:.3rem 0}.note{border-left:4px solid #9d5a28;background:#f8ebcd;padding:.7rem .8rem}.muted{color:var(--muted)}.eyebrow{font-size:.82rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}.stats{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}.stats div{padding:.55rem;border-top:1px solid var(--line);min-width:0}.stats dt{color:var(--muted)}dd{margin:0;font-weight:800}.metric{font-size:1.3rem;font-weight:850}#status:empty,#problem:empty{display:none}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style></head><body><header><div class="wrap"><nav class="path" aria-label="Back links"><a href="/trucking-tools.html">← Trucking Tools</a><a href="/projects.html">All projects</a></nav><p class="eyebrow">Public US Department of Transportation data</p><h1>Carrier Record Explorer</h1><p>Look up a USDOT number. See selected public records, what the inspection numbers count, and where to verify them.</p></div></header><main class="wrap">
+<section class="panel" aria-labelledby="lookup"><h2 id="lookup">Search by USDOT number</h2><p>Queries the public DOT data portal on demand. FMCSA’s inspection feed is refreshed from a database that is already about 24 hours old; reporting and publication can lag further. This is not a real-time check.</p>
+<form id="search" novalidate><label for="dot">USDOT number</label><input id="dot" name="dot" inputmode="numeric" autocomplete="off" required aria-describedby="format"><button>Look up carrier</button> <button id="cancel" type="button" hidden>Cancel</button><p id="format" class="muted">Enter 1–8 digits, no spaces or punctuation. This sends only the number you select and query parameters to the DOT data portal; this page does not save searches. The portal may log requests.</p></form><p id="status" role="status"></p><p id="problem" class="note" role="alert"></p><noscript><p>Enable JavaScript for lookup, or use <a href="https://safer.fmcsa.dot.gov/CompanySnapshot.aspx">the official SAFER search</a>.</p></noscript></section>
+<section class="panel" aria-labelledby="record-title" id="record" hidden><h2 id="record-title"></h2><p><a id="safer" href="https://safer.fmcsa.dot.gov/CompanySnapshot.aspx">Verify this USDOT record in FMCSA SAFER</a></p><p class="note">A USDOT census status is not proof of current operating authority or insurance. Verify those separately through the official FMCSA links in SAFER. This tool does not grade, approve or reject carriers.</p><dl class="stats" id="facts"></dl><p id="census-time" class="muted"></p><h3>Reported inspection record counts</h3><p id="window-text" class="muted"></p><p id="inspect-status"></p><div class="grid" id="inspection-results"></div><p id="inspection-time" class="muted"></p>
+<p>Out-of-service rate = qualifying inspections with at least one out-of-service violation ÷ qualifying inspections with a reported outcome. Small counts can swing rates sharply; a missing outcome is not a clean inspection. Vehicle and driver counts can overlap. These query dates and reporting scope can differ from the monthly SAFER snapshot.</p></section>
+<section class="panel"><h2>Sources and limits</h2><ul><li><a href="https://data.transportation.gov/d/az4n-8mr2">FMCSA Company Census File</a> (az4n-8mr2): USDOT status, state, reported power units and form date. Names, addresses and contact details are not fetched or shown here.</li><li><a href="https://data.transportation.gov/d/fx4q-ay7w">FMCSA Vehicle Inspection File</a> (fx4q-ay7w): distinct inspection IDs counted over 24 months through the previous UTC day. Vehicle levels 1, 2, 5, 6; driver levels 1, 2, 3, 6. No hazmat or crash detail is shown.</li><li><a href="https://safer.fmcsa.dot.gov/saferhelp.aspx">SAFER inspection definitions</a> · <a href="https://www.fmcsa.dot.gov/registration/fmcsa-data-dissemination-program">FMCSA Open Data Program</a> · <a href="https://safer.fmcsa.dot.gov/CompanySnapshot.aspx">Official SAFER search</a></li></ul><p>Dataset timestamps come from the DOT portal’s reported row-update metadata, when available. Retrieval timestamps show when this page got the response, not when the record was verified. No lookup result is a safety rating, operating clearance or cargo-release decision.</p><p><a href="/carrier-safety-demo.html">Try fictional carrier due-diligence and pickup scenarios</a> (separate training demo).</p></section></main><script>
+'use strict';
+const ROOT='https://data.transportation.gov/', CENSUS='az4n-8mr2', INSP='fx4q-ay7w', UNKNOWN='Not reported';
+const $=id=>document.getElementById(id), E=(tag,s)=>{const n=document.createElement(tag);if(s!==undefined)n.textContent=s;return n};
+const rollup=(name,type,levels)=>[['eligible',''],['known',' AND '+type+'_oos_total::number >= 0'],['oos',' AND '+type+'_oos_total::number > 0']].map(([part,where])=>"count(distinct case(insp_level_id in ("+levels.map(x=>"'"+x+"'").join(',')+")"+where+", inspection_id)) as "+name+'_'+part);
+const select=["count(*) as rows","count(distinct inspection_id) as total",...rollup('vehicle','vehicle',[1,2,5,6]),...rollup('driver','driver',[1,2,3,6])].join(',');
+function parseDot(s){return /^\d{1,8}$/.test(s)&&Number(s)>0?String(Number(s)):null;}
+function endpoint(id,params){return ROOT+'resource/'+id+'.json?'+new URLSearchParams(params)}
+function saferURL(dot){return 'https://safer.fmcsa.dot.gov/query.asp?searchtype=ANY&query_type=queryCarrierSnapshot&query_param=USDOT&query_string='+encodeURIComponent(dot)}
+function windowDates(now=new Date()){
+ const end=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-1));
+ const start=new Date(Date.UTC(end.getUTCFullYear()-2,end.getUTCMonth(),1));
+ const limit=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate(); start.setUTCDate(Math.min(end.getUTCDate(),limit));
+ return [start.toISOString().slice(0,10),end.toISOString().slice(0,10)];
+}
+function compact(d){return d.replaceAll('-','')}
+function int(v){return /^\d+$/.test(String(v??''))&&Number.isSafeInteger(Number(v))?Number(v):null}
+function formDate(v){if(!/^\d{8}$/.test(String(v??'')))return UNKNOWN;const s=String(v).replace(/^(....)(..)(..)$/,'$1-$2-$3');const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().startsWith(s)?s:UNKNOWN}
+function upstream(t){const a=int(t);return a&&a>946684800&&a<4102444800?new Date(a*1000).toISOString().replace('T',' ').slice(0,19)+' UTC':'Not supplied by portal'}
+function nowText(){return new Date().toISOString().replace('T',' ').slice(0,19)+' UTC'}
+function unpack(x){
+ if(!x||typeof x!=='object')throw new Error('Inspection response did not contain a summary.');
+ const total=int(x.total),rows=int(x.rows);if(total===null||rows===null||total>rows)throw new Error('Inspection totals are missing; no rates shown.');
+ const used=['vehicle','driver'].map(k=>{
+  const eligible=int(x[k+'_eligible']),known=int(x[k+'_known']),oos=int(x[k+'_oos']);
+  if([eligible,known,oos].includes(null)||total<eligible||eligible<known||known<oos)throw new Error('Inspection counts are missing or inconsistent; no rates shown.');
+  return {k,eligible,known,oos,rate:known?(100*oos/known).toFixed(1)+'%':null};
+ });
+ return {total,rows,used};
+}
+async function lastUpdate(id,signal){try{return upstream((await request(ROOT+'api/views/'+id+'.json',signal,6500)).rowsUpdatedAt)}catch{return 'Not supplied by portal'}}
+async function request(url,outer,ms=9500){
+ const ctl=new AbortController();const off=()=>ctl.abort();if(outer.aborted)ctl.abort();outer.addEventListener('abort',off,{once:true});const timer=setTimeout(()=>ctl.abort(),ms);
+ try{const r=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});if(r.status===429)throw new Error('DOT data portal rate limit reached. Wait a minute or verify directly in SAFER.');if(!r.ok)throw new Error('DOT data portal returned HTTP '+r.status+'. Try again later or check SAFER.');return await r.json()}catch(e){if(e.name==='AbortError'&&!outer.aborted)throw new Error('DOT data portal did not respond in time. Nothing was assumed to be zero.');if(e instanceof TypeError)throw new Error('Could not reach the DOT data portal. Check your connection or use SAFER.');throw e}finally{clearTimeout(timer);outer.removeEventListener('abort',off)}
+}
+const fmt=n=>n===null?UNKNOWN:n.toLocaleString('en-US');
+let active=null;
+function showRecord(r,dot,sourceTime,receivedAt){
+ const fields=[['USDOT record status',({A:'Active',I:'Inactive',P:'Pending'})[r.status_code]||UNKNOWN],['State or territory',/^[A-Z]{2}$/.test(r.phy_state??'')?r.phy_state:UNKNOWN],['Reported power units',fmt(int(r.power_units))],['MCS-150 form date',formDate(r.mcs150_date)]];
+ $('facts').replaceChildren(...fields.map(([k,v])=>{const a=E('div');a.append(E('dt',k),E('dd',v));return a}));
+ $('record-title').textContent='Public record: USDOT '+dot;
+ $('safer').href=saferURL(dot);
+ $('census-time').textContent='Company Census dataset rows updated: '+sourceTime+' · Response received: '+receivedAt;
+ $('record').hidden=false;
+}
+function showCounts(x,d,sourceTime,receivedAt){
+ $('window-text').textContent='Inspection dates: after '+d[0]+' through '+d[1]+' (UTC cutoff).';
+ $('inspection-time').textContent='Inspection dataset rows updated: '+sourceTime+' · Response received: '+receivedAt;
+ $('inspect-status').textContent=x.total?fmt(x.total)+' distinct inspection records returned for the window.':'No matching inspection IDs returned for this date window. This does not establish a clean record.';
+ if(x.rows>x.total)$('inspect-status').textContent+=' Rows with duplicate or missing identifiers can affect coverage; confirm in SAFER.';
+ $('inspection-results').replaceChildren(...x.used.map(y=>{
+  const a=E('section');a.className='card';
+  a.append(E('h3',y.k==='vehicle'?'Vehicle inspections':'Driver inspections'),E('p',y.rate===null?'Rate unavailable':y.rate+' out of service'));a.lastElementChild.className='metric';
+  a.append(E('p',fmt(y.oos)+' with an out-of-service outcome out of '+fmt(y.known)+' qualifying inspections with a reported outcome.'),E('p',fmt(y.eligible)+' qualifying inspections; '+fmt(y.eligible-y.known)+' with missing outcomes.'),E('p',y.known===0?'There is no denominator for a rate.':y.known<10?'Small denominator: one inspection can noticeably change the rate.':'Read the rate together with the counts and reporting window.'));
+  return a;
+ }));
+}
+function reset(){for(const id of ['problem','status','inspect-status','window-text','inspection-time'])$(id).textContent='';$('record').hidden=true;$('inspection-results').replaceChildren();}
+$('cancel').addEventListener('click',()=>{active?.abort();active=null;$('cancel').hidden=true;$('status').textContent='Lookup canceled.';$('record').hidden=true;});
+$('search').addEventListener('submit',async ev=>{
+ ev.preventDefault();active?.abort();active=null;reset();const dot=parseDot($('dot').value);$('dot').setAttribute('aria-invalid',String(!dot));
+ if(!dot){$('cancel').hidden=true;$('problem').textContent='Enter a valid USDOT number containing 1–8 digits (not all zeroes).';$('dot').focus();return}
+ const ctl=new AbortController();active=ctl;const {signal}=ctl;$('cancel').hidden=false;$('status').textContent='Looking up USDOT '+dot+'…';
+ try{
+  const census=endpoint(CENSUS,{'dot_number':dot,'$select':'dot_number,phy_state,status_code,power_units,mcs150_date','$limit':'2'});
+  const [rows,stamp]=await Promise.all([request(census,signal).then(v=>[v,nowText()]),lastUpdate(CENSUS,signal)]);
+  if(active!==ctl)return;
+  if(!Array.isArray(rows[0])||rows[0].length>1)throw new Error('The census response was not a unique record. Verify directly in SAFER.');
+  if(!rows[0].length){$('status').textContent='No matching record came back from the Company Census File. Verify directly in SAFER.';const a=E('a','Open SAFER for USDOT '+dot);a.href=saferURL(dot);$('status').append(' ',a);return}
+  if(parseDot(String(rows[0][0].dot_number))!==dot)throw new Error('The source returned a different USDOT number. Results were not shown.');
+  showRecord(rows[0][0],dot,stamp,rows[1]);$('status').textContent='Census record loaded. Checking inspection counts…';
+  const d=windowDates(), where="dot_number="+dot+" AND insp_date>'"+compact(d[0])+"' AND insp_date<='"+compact(d[1])+"'";
+  try{
+   const [response,when]=await Promise.all([request(endpoint(INSP,{'$select':select,'$where':where,'$limit':'1'}),signal).then(v=>[v,nowText()]),lastUpdate(INSP,signal)]);
+   if(active!==ctl)return;
+   if(!Array.isArray(response[0])||response[0].length!==1)throw new Error('Inspection summary not available from the portal.');
+   showCounts(unpack(response[0][0]),d,when,response[1]);
+   $('status').textContent='Lookup complete. Verify any decision in SAFER.';
+  }catch(e){if(active!==ctl)return;$('status').textContent='Census record loaded; inspection counts unavailable.';$('inspect-status').textContent=e.message+' Missing results are not zero.';}
+ }catch(e){if(active!==ctl)return;$('status').textContent='Lookup did not complete.';$('problem').textContent=e.message;const a=E('a','Check this USDOT number in SAFER');a.href=saferURL(dot);$('problem').append(' ',a);}
+ finally{if(active===ctl){active=null;$('cancel').hidden=true}}
+});
+</script></body></html>
