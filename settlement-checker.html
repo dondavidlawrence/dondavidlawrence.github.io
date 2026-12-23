@@ -1,0 +1,236 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settlement Checker for Owner-Operators | Don Lawrence Trucking</title><meta name="description" content="Compare owner-operator settlement pay, fuel surcharge, deductions and escrow against your own lease inputs. Private browser-only worksheet, with a fictional example."><link rel="canonical" href="https://donalddlawrence.com/settlement-checker.html"><meta property="og:type" content="website"><meta property="og:title" content="Settlement Checker for Owner-Operators"><meta property="og:description" content="Review line haul, fuel surcharge, deductions, escrow and statement totals, without uploading a settlement."><meta property="og:url" content="https://donalddlawrence.com/settlement-checker.html"><meta property="og:image" content="https://donalddlawrence.com/assets/share/settlement-checker.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Settlement Checker: pay, deductions, escrow and statement reconciliation"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://donalddlawrence.com/assets/share/settlement-checker.jpg"><style>
+:root{--ink:#183438;--paper:#fffaf0;--cream:#f6eddb;--navy:#173e40;--green:#175750;--line:#b0aa93;--muted:#405650;--rust:#87391f}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 system-ui,sans-serif}.wrap{width:min(68rem,calc(100% - 1.5rem));margin:auto}header{background:var(--navy);color:white;padding:1.45rem 0;border-bottom:5px solid #cca475}header a{color:#ffe6b7}h1,h2,h3,legend{font-family:Georgia,serif;line-height:1.12}h1{font-size:clamp(2.35rem,7vw,4rem);margin:.25em 0}h2{margin:.15em 0 .5em}h3{margin:.15em 0 .45em;overflow-wrap:anywhere}main{padding:1rem 0 3rem}p{margin:.45em 0 .75em}a{color:#16524d;font-weight:750;text-underline-offset:.17em}.eyebrow{letter-spacing:.12em;text-transform:uppercase;font-size:.78rem;font-weight:850}.panel,fieldset,.line{border:1px solid var(--line);border-radius:.55rem;background:var(--paper);padding:clamp(.7rem,3vw,1.2rem);min-width:0;margin:1rem 0}.panel{border-top:4px solid var(--green)}.line{padding:.7rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .85rem}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem .85rem}label{display:block;font-weight:680;min-width:0}input,select,textarea{width:100%;min-width:0;font:inherit;padding:.42rem;margin:.25rem 0;border:1px solid #536e65;border-radius:.35rem;min-height:44px;color:var(--ink);background:#fff}input[aria-invalid=true]{border:2px solid var(--rust)}input[type=checkbox]{width:1.1rem;min-height:0;height:1.1rem;margin:.3rem .35rem 0 0}button{font:inherit;min-height:44px;padding:.5rem .72rem;font-weight:750;background:var(--green);color:white;border:1px solid var(--green);border-radius:.35rem;cursor:pointer}.secondary{background:var(--paper);color:var(--green)}.actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}.notice{background:#faecd1;border-left:4px solid var(--rust);padding:.65rem .8rem}.muted{color:var(--muted);font-size:.93rem}.report-row{border-top:1px solid var(--line);padding:.7rem 0;overflow-wrap:anywhere}.eyebox{padding:.7rem;background:#e5eee3;border-radius:.35rem}.eyebox strong{display:block;font-size:1.21rem}.jump{display:flex;gap:.45rem 1rem;flex-wrap:wrap}.jump a{display:inline-flex;align-items:center;min-height:44px}:focus-visible{outline:3px solid #ac541f;outline-offset:3px}#problem:empty,#status:empty{display:none}[hidden]{display:none!important}.print-title{display:none}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+@media print{body{background:white;color:black}.wrap{width:100%}header,.screen,button,.jump{display:none!important}.print-title{display:block}.panel{padding:.35rem;margin:.4rem 0}.report-row{break-inside:avoid}textarea{border:0}.print-title p{margin:0}}
+</style></head><body><header><div class="wrap"><a href="/trucking-tools.html">← Trucking Tools</a><p class="eyebrow">Don Lawrence Trucking · Free worksheet</p><h1>Settlement Checker</h1><p>Compare the figures you can verify. See what needs a document or follow-up before you draw a conclusion.</p><nav class="jump" aria-label="Page sections"><a href="#entry">Enter a settlement</a><a href="#results">Review results</a><a href="#records">Backups &amp; privacy</a></nav></div></header><main class="wrap"><noscript><p>Enable JavaScript to use this worksheet. It works without a network connection once the page is open or downloaded.</p></noscript><p id="problem" class="notice screen" role="alert"></p><p id="status" class="screen" role="status"></p>
+<section class="panel screen" id="entry"><h2>Settlement period and lease snapshot</h2><p class="notice"><strong>Blank means unknown. Enter 0 only when you have confirmed it.</strong> Use your own records; do not enter names, carrier/driver IDs, load or account numbers, customer details, banking information or documents. No data is sent by this page.</p><div class="actions"><button id="example" type="button" class="secondary">Load fictional example</button><button id="blank" type="button" class="secondary">Start a blank settlement</button></div>
+<form id="sheet" novalidate><div id="period" class="form-grid"></div><fieldset><legend>Lease or pay arrangement</legend><div id="terms" class="form-grid"></div><p class="muted">Snapshot the terms that applied to this period. Each load can override the arrangement and its rates; blank override fields inherit only when you select the lease arrangement. Enter dollars and cents for amounts, up to four decimal places for per-mile rates. Verified credits go in a Credit row, not as negative deductions.</p></fieldset>
+<fieldset><legend>Load pay and adjustments</legend><div id="loads"></div><div class="actions"><button id="addload" type="button" class="secondary">Add load</button></div></fieldset>
+<fieldset><legend>Deductions and credits</legend><p>Enter a weekly fee rule once for a seven-day settlement using the same lease snapshot. Then assign actual statement lines to that rule. Fuel/reimbursements use a per-line expectation from your lease or receipt. For a non-lease fee, leave the expected amount blank unless you have verified an amount, including a true zero.</p><div id="rules"></div><button id="addrule" type="button" class="secondary">Add weekly deduction rule</button><div id="deductions"></div><button id="addded" type="button" class="secondary">Add deduction or credit line</button><label id="ded-confirm"></label></fieldset>
+<fieldset><legend>Escrow and statement net</legend><p>Escrow contribution is separate from other deductions. Enter 0 if confirmed not taken. If you do not use escrow, you may leave balances blank. A prior balance is compared only when you confirm it is the immediately preceding statement for the same escrow account.</p><div id="escrow" class="form-grid"></div><label id="esc-confirm"></label></fieldset><button>Review the settlement</button></form></section>
+<section class="panel" id="results" aria-labelledby="results-heading"><div class="print-title"><h1>Settlement Checker report</h1><p>Comparison worksheet only. Not a legal verdict or determination of money owed.</p></div><h2 id="results-heading">Settlement review</h2><p id="report-context">Enter your figures or open the fictional example.</p><div class="grid"><div class="eyebox"><strong id="line-total">Not calculated</strong><span>Net effect of comparable line differences, not an amount owed</span></div><div class="eyebox"><strong id="net-total">Not calculated</strong><span>Rebuilt statement net minus the stated net (separate check)</span></div></div><p class="muted">Do not add these two figures. The first compares expected and actual lines; the second checks whether statement lines add up to the statement’s net. A positive line difference means your comparable inputs imply more expected net than the statement lines show; it does not mean money is owed. Incomplete items remain questions, not dollar findings.</p><p id="net-details"></p><div id="findings"></div><details id="compare-lines"><summary>All evaluated line comparisons</summary><div id="line-details"></div></details><div class="actions screen"><button id="print" type="button">Print report / save as PDF</button></div>
+<div class="screen"><h3>Neutral question you can copy</h3><label>Draft (nothing is sent) <textarea id="message" rows="5" readonly></textarea></label><button type="button" id="copy" class="secondary">Copy draft</button></div></section>
+<section class="panel screen" id="records"><h2>Backups &amp; privacy</h2><p>No-save mode is the default. Unsaved input stays in this open tab and is lost on refresh or close. Save to this browser only when you choose to; browser records are not encrypted, synced or shared by this app. A PDF or copied message can expose the numbers it contains.</p><label for="saved">Saved settlement periods</label><select id="saved"></select><div class="actions"><button id="save" type="button">Save current period locally</button><button id="open" type="button" class="secondary">Open selected period</button><button id="clear" type="button" class="secondary">Clear all local settlement data</button></div><p>Use an encrypted backup to move your saved records. The downloaded backup includes saved periods only. Restore replaces local records after confirmation; a lost passphrase cannot be recovered.</p><label>Backup passphrase (12+ characters) <input id="pass" type="password" autocomplete="off"></label><label>Restore file <input id="backup-file" type="file" accept=".json,application/json"></label><div class="actions"><button id="export" type="button" class="secondary">Download encrypted backup</button><button id="restore" type="button" class="secondary">Restore encrypted backup</button></div></section>
+<section class="panel screen"><h2>Where to verify</h2><p>Use your written agreement, settlement, receipts and supporting records. When the federal leasing rule applies, <a href="https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-376/subpart-B/section-376.12">49 CFR §376.12</a> addresses compensation, payment, percentage-based rate documentation, chargebacks and escrow in paragraphs (d), (f), (g), (h) and (k). Applicability and exemptions vary. This worksheet does not determine a violation or give legal, tax or financial advice.</p><p>For business-wide cost planning, see the <a href="/trucking-tools.html#guides">workbooks and guides on the Trucking Tools hub</a>.</p></section></main><script>
+'use strict';
+const KEY='dlt-settlement-checker-v1', blank=()=>({id:'',start:'',end:'',label:'',terms:{basis:'percent',percent:'',loaded:'',empty:'',flat:'',fsc:'',extra:'',escrow:'',cap:''},loads:[newLoad()],rules:[],deductions:[],dedDone:false,escrow:{start:'',end:'',taken:'',used:'',priorEnd:'',priorDate:'',same:false,net:''}});
+const newLoad=()=>({basis:'lease',gross:'',miles:'',emptyMiles:'',rate:'',emptyRate:'',grossFsc:'',grossExtra:'',paid:'',paidFsc:'',paidExtra:''});
+const newRule=()=>({id:uid(),name:'',amount:''});
+const newDed=()=>({kind:'deduction',name:'',rule:'',expected:'',paid:''});
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+const copy=x=>JSON.parse(JSON.stringify(x));
+const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const money=c=>c===null?'Not available':fmt.format(c/100);
+const day=864e5;
+function date(s){return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s?Date.parse(s):null}
+function readN(v,places=2,{neg=false,max=100000000}={}){
+ if(v==='')return null;
+ if(typeof v!=='string'||!(new RegExp('^'+(neg?'-?':'')+'\\d{1,9}(?:\\.\\d{1,'+places+'})?$')).test(v))throw Error('Use plain numbers with no commas or currency signs, within the indicated precision.');
+ const sign=v[0]==='-'?-1:1;const [before,after='']=(sign<0?v.slice(1):v).split('.');
+ const n=Number(before)*10**places+Number(after.padEnd(places,'0'));
+ if(!Number.isSafeInteger(n)||n>max*10**places)throw Error('Amount is outside the supported range.');return sign*n;
+}
+const cash=(v,neg=false)=>readN(v,2,{neg,max:1e8});
+const percent=v=>readN(v,2,{max:100});
+const miles=v=>readN(v,2,{max:1e6});
+const per=v=>readN(v,4,{max:1e4});
+function mul(a,b){if(a===null||b===null)return null;return Number((BigInt(a)*BigInt(b)+5000n)/10000n)}
+const sum=a=>a.some(x=>x===null)?null:a.reduce((x,y)=>x+y,0);
+function val(ok){if(!ok)throw Error('The backup contains missing, unsupported, or invalid fields.');}
+const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const txt=(x,n)=>typeof x==='string'&&x.length<=n&&!/[\u0000-\u001f]/.test(x);
+function validateRow(x,fields){val(obj(x));for(const [key,test] of Object.entries(fields))val(test(x[key]));}
+const numberish=(f)=>x=>{try{f(x);return true}catch{return false}};
+const moneyish=numberish(cash),mileish=numberish(miles),rateish=numberish(per),pctish=numberish(percent);
+const allowDate=s=>s===''||date(s)!==null;
+function validate(s){
+ validateRow(s,{id:x=>x===''||/^[a-f0-9]{24}$/.test(x),label:x=>txt(x,40),start:allowDate,end:allowDate,dedDone:x=>typeof x==='boolean'});
+ validateRow(s.terms,{basis:x=>['percent','miles','flat'].includes(x),percent:pctish,loaded:rateish,empty:rateish,flat:moneyish,fsc:pctish,extra:pctish,escrow:moneyish,cap:moneyish});
+ val(Array.isArray(s.loads)&&s.loads.length<=40&&Array.isArray(s.rules)&&s.rules.length<=20&&Array.isArray(s.deductions)&&s.deductions.length<=60);
+ const ids=new Set();
+ for(const r of s.rules){validateRow(r,{id:x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x)&&!ids.has(x),name:x=>txt(x,40),amount:moneyish});ids.add(r.id);}
+ for(const x of s.loads)validateRow(x,{basis:z=>['lease','percent','miles','flat'].includes(z),gross:moneyish,miles:mileish,emptyMiles:mileish,rate:x=>typeof x==='string'&&(x===''||(z=>{try{readN(z,4,{max:1e8});return true}catch{return false}})(x)),emptyRate:rateish,grossFsc:moneyish,grossExtra:moneyish,paid:moneyish,paidFsc:moneyish,paidExtra:moneyish});
+ for(const x of s.deductions)validateRow(x,{kind:k=>['deduction','credit','weekly'].includes(k),name:n=>txt(n,40),rule:r=>r===''||ids.has(r),expected:moneyish,paid:moneyish});
+ validateRow(s.escrow,{start:moneyish,end:moneyish,taken:moneyish,used:moneyish,priorEnd:moneyish,priorDate:allowDate,same:x=>typeof x==='boolean',net:numberish(x=>cash(x,true))});
+ if(s.start&&s.end&&date(s.end)<date(s.start))throw Error('Settlement end date cannot be before its start date.');
+ return s;
+}
+function calculate(s){
+ validate(s);const period=s.start&&s.end?(date(s.end)-date(s.start))/day+1:null, weekly=period===7;
+ const rows=[], checks=[], actualParts=[];
+ function item(label,expected,paid,detail='',w=1,include=true){const diff=expected===null||paid===null?null:w*(expected-paid);rows.push({label,expected,paid,diff,detail});if(include)actualParts.push(paid===null?null:w*paid);}
+ const term=s.terms;
+ for(const [i,l] of s.loads.entries()){
+  const label='Load '+(i+1), kind=l.basis==='lease'?term.basis:l.basis, use=l.basis==='lease';
+  let expected;
+  if(kind==='percent')expected=mul(cash(l.gross),percent(use?term.percent:l.rate));
+  if(kind==='miles')expected=sum([mul(miles(l.miles),per(use?term.loaded:l.rate)),mul(miles(l.emptyMiles),per(use?term.empty:l.emptyRate))]);
+  if(kind==='flat')expected=cash(use?term.flat:l.rate);
+  item(label+' · Line haul',expected,cash(l.paid),kind==='percent'?'Gross line haul × percentage.':kind==='miles'?'Loaded miles × loaded rate, plus empty miles × empty rate.':'Flat pay per load.');
+  item(label+' · Fuel surcharge',mul(cash(l.grossFsc),percent(term.fsc)),cash(l.paidFsc),'Gross fuel surcharge × lease fuel-surcharge share. Enter a confirmed zero if none.');
+  item(label+' · Accessorials',mul(cash(l.grossExtra),percent(term.extra)),cash(l.paidExtra),'Gross accessorials × lease accessorial share. Enter a confirmed zero if none.');
+ }
+ const seen=new Map();let matched=[];
+ s.deductions.forEach((d,i)=>{
+  const name=d.name.trim()||('Statement line '+(i+1));const paid=cash(d.paid);
+  if(d.kind==='weekly'){
+   actualParts.push(paid===null?null:-paid);
+   if(!d.rule){item(name,null,paid,'Assign this charge to a weekly rule before comparing.',-1,false);return}
+   if(!seen.has(d.rule))seen.set(d.rule,[]);
+   seen.get(d.rule).push(paid);
+  }else item(name+(d.kind==='credit'?' · Credit':' · Deduction'),cash(d.expected),paid,d.kind==='credit'?'Credits increase net.':'Deductions reduce net; compare to the documented expected amount.',d.kind==='credit'?1:-1);
+ });
+ for(const r of s.rules){
+  const lines=seen.get(r.id)||[];
+  const actual=lines.length?sum(lines):(s.dedDone?0:null);
+  const expected=weekly&&s.dedDone?cash(r.amount):null;
+  item((r.name.trim()||'Unnamed weekly rule')+' · Weekly deduction',expected,actual,(!weekly?'Need a confirmed seven-day settlement period for this weekly rule. ':s.dedDone?'Applied once for this seven-day period. ':'Statement deductions may not all be recorded yet. ')+(lines.length>1?lines.length+' lines reference this rule; check whether one was repeated or split. ':'')+'Confirm the lease and supporting statement.',-1,false);
+  if(lines.length>1)checks.push((r.name.trim()||'Weekly deduction')+': '+lines.length+' entries share this rule. Ask for the line-by-line support; a split charge is not necessarily a duplicate.');
+ }
+ const e=s.escrow, start=cash(e.start),end=cash(e.end),tk=cash(e.taken),used=cash(e.used),max=cash(term.cap),nom=cash(term.escrow);
+ let anticipated=null;
+ if(weekly&&nom!==null){
+  if(nom===0)anticipated=0;
+  else if(max!==null&&start!==null&&used===0)anticipated=Math.max(0,Math.min(nom,max-start));
+ }
+ item('Escrow contribution',anticipated,tk,weekly?'Uses a known weekly contribution and, when nonzero, known opening balance, cap and zero escrow usage. If funds were used or the cap is unknown, verify order and terms before comparing.':'Confirm the seven-day period and escrow terms before comparing.',-1);
+ if(start!==null&&tk!==null&&used!==null&&end!==null){
+  const exp=start+tk-used;
+  checks.push(exp===end?'Escrow balance reconciles from the entered opening, contribution and usage.':'Escrow roll-forward differs by '+money(exp-end)+'. Ask for the escrow activity ledger; not included in line differences or net reconciliation.');
+ }else checks.push('Escrow balance not reconciled: enter opening, contribution, usage and ending balances if applicable.');
+ if(e.same){
+  const prev=cash(e.priorEnd);
+  if(prev!==null&&start!==null&&date(e.priorDate)!==null&&date(s.start)!==null&&date(s.start)-date(e.priorDate)===day)
+   checks.push(prev===start?'Opening escrow matches the confirmed preceding period.':'Escrow opening differs from the confirmed preceding closing balance by '+money(start-prev)+'. Ask for an explanation; not included in either money indicator.');
+  else checks.push('Cannot check prior opening: enter the immediately preceding end date and both balances from the same escrow account.');
+ }
+ const calculatedNet=s.loads.length&&s.dedDone&&period!==null?sum(actualParts):null;
+ const net=cash(e.net,true), netDiff=calculatedNet!==null&&net!==null?calculatedNet-net:null;
+ const comparables=rows.filter(x=>x.diff!==null);
+ return {rows,checks,actualNet:calculatedNet,statedNet:net,netDiff, comparable:comparables.length, unknown:rows.length-comparables.length, lineDiff:comparables.length?comparables.reduce((a,b)=>a+b.diff,0):null};
+}
+function example(){
+ const x=blank();x.label='Fictional example';x.start='2026-12-12';x.end='2026-12-18';x.dedDone=true;
+ Object.assign(x.terms,{percent:'75',fsc:'100',extra:'100',escrow:'75',cap:'2500'});
+ x.loads=[['1850','312','0','1387.50','312','0'],['2240','388','0','1612.80','388','0'],['1480','246','150','1110','0','150']].map(([gross,grossFsc,grossExtra,paid,paidFsc,paidExtra])=>({...newLoad(),gross,grossFsc,grossExtra,paid,paidFsc,paidExtra}));
+ x.rules=[['Occupational insurance','42'],['ELD service','12.50'],['Plates','35']].map(([name,amount])=>({id:uid(),name,amount}));
+ const w=(n,paid)=>({...newDed(),kind:'weekly',rule:x.rules[n].id,paid});
+ x.deductions=[{...newDed(),name:'Fuel receipt',expected:'684.17',paid:'684.17'},w(0,'42'),w(1,'12.50'),w(2,'35'),{...newDed(),name:'Admin fee (confirmed expected zero)',expected:'0',paid:'25'},w(1,'12.50')];
+ Object.assign(x.escrow,{start:'1400',taken:'100',used:'0',end:'1500',net:'4049.13'});return x;
+}
+const $=id=>document.getElementById(id);
+const e=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
+const option=(value,label)=>{const n=e('option',label);n.value=value;return n};
+const notify=(s='')=>{$('problem').textContent='';$('status').textContent=s};
+const warn=s=>{$('status').textContent='';$('problem').textContent=s?.message||String(s)};
+let data=blank(), records=[], raw=null, storage=true, dirty=false, reviewed=null;
+function changed(){dirty=true;if(reviewed){reviewed=null;$('line-total').textContent='Review needs refresh';$('net-total').textContent='Review needs refresh';$('net-details').textContent='Inputs changed. Select Review the settlement for updated figures.';$('findings').replaceChildren();$('line-details').replaceChildren();$('message').value='';}else reviewed=null;}
+const fields={
+ period:[['start','Period start date','date'],['end','Period end date','date'],['label','Generic lease/period label (optional)','text']],
+ terms:[['basis','Default line-haul pay arrangement',[['percent','Percent of gross line haul'],['miles','Loaded and empty mileage pay'],['flat','Flat pay per load']]],['percent','Line-haul share (%)','num'],['loaded','Loaded rate ($/mile)','num'],['empty','Empty rate ($/mile)','num'],['flat','Flat line-haul pay per load ($)','num'],['fsc','Fuel surcharge share (%)','num'],['extra','Accessorial share (%)','num'],['escrow','Weekly escrow contribution in terms ($)','num'],['cap','Escrow cap confirmed in lease ($)','num']],
+ load:[['basis','Pay basis for this load',[['lease','Use lease snapshot'],['percent','Override: percentage'],['miles','Override: per mile'],['flat','Override: flat pay']]],['gross','Gross line haul ($)','num'],['miles','Loaded miles','num'],['emptyMiles','Empty miles','num'],['rate','Override percentage, loaded rate or flat pay','num'],['emptyRate','Override empty rate ($/mile)','num'],['grossFsc','Gross fuel surcharge ($)','num'],['grossExtra','Gross accessorials ($)','num'],['paid','Line haul paid ($)','num'],['paidFsc','Fuel surcharge paid ($)','num'],['paidExtra','Accessorials paid ($)','num']],
+ rule:[['name','Generic weekly rule name','text'],['amount','Allowed charge for one seven-day period ($)','num']],
+ escrow:[['taken','Escrow actually taken ($)','num'],['net','Stated statement net ($; minus sign allowed)','num'],['start','Opening escrow balance ($)','num'],['used','Escrow used/released during period ($)','num'],['end','Ending escrow balance ($)','num'],['priorDate','Prior statement end date (optional)','date'],['priorEnd','Prior escrow ending balance ($)','num']]
+};
+function field(obj,k,label,type,onUpdate){
+ const wrap=e('label',label);let n;
+ if(Array.isArray(type)){n=e('select');n.append(...type.map(([v,t])=>option(v,t)));}
+ else{n=e('input');n.type=type==='num'?'text':type;n.autocomplete='off';if(type==='num'){n.inputMode='decimal';n.maxLength=16;n.pattern=k==='net'?'-?[0-9]+([.][0-9]{1,2})?':'[0-9]+([.][0-9]{1,4})?';}if(type==='text')n.maxLength=40;}
+ n.value=obj[k];n.dataset.key=k;wrap.append(n);
+ n.addEventListener('input',()=>{obj[k]=n.value;changed();if(onUpdate)onUpdate(n.value);});
+ return wrap;
+}
+function check(wrap,flag,key,label){const n=e('input');n.type='checkbox';n.checked=flag[key];wrap.replaceChildren(n,label);n.addEventListener('change',()=>{flag[key]=n.checked;dirty=true;reviewed=null});}
+function removeButton(on){const b=e('button','Remove');b.type='button';b.className='secondary';b.addEventListener('click',on);return b}
+function group(title,items,remove){const row=e('section');row.className='line';row.append(e('h3',title));const grid=e('div');grid.className='form-grid';grid.append(...items);row.append(grid,removeButton(remove));return row;}
+function renderLoads(){
+ $('loads').replaceChildren(...data.loads.map((x,i)=>group('Load '+(i+1),fields.load.map(([k,n,t])=>field(x,k,n,t)),()=>{data.loads.splice(i,1);changed();renderLoads()})));
+}
+function renderDeductions(){
+ const kind=[['deduction','Regular deduction'],['credit','Credit / adjustment in your favor'],['weekly','Weekly charge linked to lease rule']];
+ const opts=[['','Not selected'],...data.rules.map((x,i)=>[x.id,x.name.trim()||'Weekly rule '+(i+1)])];
+ $('deductions').replaceChildren(...data.deductions.map((x,i)=>group('Statement line '+(i+1),[['kind','Statement line type',kind],['name','Generic description (optional)','text'],['rule','Weekly rule (weekly charges only)',opts],['expected','Expected amount (nonweekly only) ($)','num'],['paid','Amount on the statement ($)','num']].map(([k,n,t])=>field(x,k,n,t)),()=>{data.deductions.splice(i,1);changed();renderDeductions()})));
+}
+function renderRules(){
+ $('rules').replaceChildren(...data.rules.map((x,i)=>group('Weekly rule '+(i+1),fields.rule.map(([k,n,t])=>field(x,k,n,t,k==='name'?()=>renderDeductions():null)),()=>{if(data.deductions.some(y=>y.rule===x.id)){warn('Remove or reassign the statement lines using this rule first.');return;}data.rules.splice(i,1);changed();renderRules();renderDeductions()})));
+}
+function renderFields(){
+ $('period').replaceChildren(...fields.period.map(([k,n,t])=>field(data,k,n,t)));
+ $('terms').replaceChildren(...fields.terms.map(([k,n,t])=>field(data.terms,k,n,t)));
+ $('escrow').replaceChildren(...fields.escrow.map(([k,n,t])=>field(data.escrow,k,n,t)));
+ check($('esc-confirm'),data.escrow,'same','This is the immediately preceding statement for the same escrow account.');
+ check($('ded-confirm'),data,'dedDone','I entered all deductions and credits in this period (or verified there were none).');
+ renderRules();renderLoads();renderDeductions();
+}
+function evaluateInput(){
+ for(const i of $('sheet').querySelectorAll('input,select'))i.removeAttribute('aria-invalid');
+ const bad=[...$('sheet').querySelectorAll('input')].find(a=>!a.validity.valid);
+ if(bad){bad.setAttribute('aria-invalid','true');bad.focus();throw Error('Check '+bad.parentElement.textContent+'. Use plain numbers with the listed precision.')}
+ return calculate(data);
+}
+function report(auto=false){
+ try{
+  const a=evaluateInput();reviewed=a;
+  $('report-context').textContent=(data.label?data.label+' · ':'')+(data.start&&data.end?data.start+' through '+data.end:'Settlement dates not confirmed')+(data.label==='Fictional example'?' · Example only. Zero entries were explicitly confirmed for this scenario.':'');
+  $('line-total').textContent=money(a.lineDiff);
+  $('net-total').textContent=money(a.netDiff);
+  $('net-details').textContent=a.comparable+' comparable line checks; '+a.unknown+' with missing or unresolved inputs. Rebuilt statement net: '+money(a.actualNet)+'. Stated net: '+money(a.statedNet)+'.'+(a.netDiff===null?' Enter all statement line amounts, confirm deductions/credits and add the period and stated net to run the net check.':'');
+  const unresolved=a.rows.filter(x=>x.diff===null||x.diff!==0);
+  function display(x){
+   const row=e('div');row.className='report-row';row.append(e('h3',x.label),e('p','Expected under inputs: '+money(x.expected)+' · Amount on statement: '+money(x.paid)+(x.diff===null?' · No dollar finding': ' · Net effect: '+money(x.diff))),e('p',x.detail));return row;
+  }
+  $('findings').replaceChildren(e('h3','Items to reconcile'),...unresolved.map(display),...(!unresolved.length?[e('p','No differences in the inputs entered. This does not verify documents or compliance.')]:[]),e('h3','Escrow balance and duplicate checks'),...a.checks.map(k=>e('p',k)));
+  $('line-details').replaceChildren(...a.rows.map(display));
+  let first='Could you help me reconcile this settlement'+(data.start&&data.end?' for '+data.start+' through '+data.end:'')+'?';
+  const listed=unresolved.slice(0,8).map(x=>x.label+(x.diff===null?' (supporting amount or document not confirmed)':' (my figures differ by '+money(Math.abs(x.diff))+')'));
+  const net=a.netDiff!==null&&a.netDiff!==0?' Separately, my statement-line sum differs from the stated net. Could you walk me through the reconciliation?':'';
+  $('message').value=first+(listed.length?' I’d like to review '+listed.join('; ')+'.':' Could you confirm the pay calculation and the documentation behind the recorded deductions?')+' Could you point me to the applicable lease terms and share the supporting settlement documents?'+net+' Thank you.';
+  if(!auto)notify('Review updated. No data saved unless you use Save current period locally.');
+  return a;
+ }catch(err){reviewed=null;warn(err);throw err}
+}
+function render(){
+ renderFields();$('report-context').textContent='Enter your figures or open the fictional example.';$('findings').replaceChildren();$('line-details').replaceChildren();$('line-total').textContent='Not calculated';$('net-total').textContent='Not calculated';$('net-details').textContent='';$('message').value='';reviewed=null;refreshSaved();
+}
+function cleanSaved(q){
+ val(obj(q)&&q.version===1&&Array.isArray(q.records)&&q.records.length<=40);
+ const ids=new Set();for(const s of q.records){validate(s);val(s.id&&!ids.has(s.id)&&s.start&&s.end);ids.add(s.id)}
+ return q;
+}
+function readStorage(){try{raw=localStorage.getItem(KEY);const probe=KEY+'-probe';localStorage.setItem(probe,'1');localStorage.removeItem(probe);records=raw?cleanSaved(JSON.parse(raw)).records:[];}catch{storage=false;warn('Local storage is unavailable or unreadable. The worksheet still works without saving; no existing records were overwritten.');}}
+function persist(r){
+ if(!storage)throw Error('Browser storage is unavailable. The worksheet is still usable without saving.');
+ const value=JSON.stringify(cleanSaved({version:1,records:r}));
+ try{
+  if(localStorage.getItem(KEY)!==raw)throw Error('The stored records changed in another tab. Reload before saving.');
+  localStorage.setItem(KEY,value);if(localStorage.getItem(KEY)!==value)throw Error('Could not verify the save.');
+  raw=value;records=r;
+ }catch(err){if(err.message.includes('another tab'))throw err;throw Error('Could not save this period. Nothing was saved in this tab; keep it open until you have copied or printed the review.');}
+}
+function refreshSaved(){const prev=$('saved').value;$('saved').replaceChildren(option('','Select a saved period'),...records.map(x=>option(x.id,(x.label?x.label+' · ':'')+x.start+' to '+x.end)));if(records.some(x=>x.id===prev))$('saved').value=prev}
+function okDiscard(){return !dirty||confirm('Discard the current unsaved worksheet?')}
+const event=(id,fn)=>$(id).addEventListener('click',async()=>{try{await fn()}catch(err){warn(err)}});
+$('sheet').addEventListener('submit',x=>{x.preventDefault();try{report()}catch{}});
+event('example',()=>{if(!okDiscard())return;data=example();dirty=false;render();report(true);notify('Fictional example loaded. No local save was made.');});
+event('blank',()=>{if(!okDiscard())return;data=blank();dirty=false;render();notify('Blank no-save worksheet opened.');});
+event('addload',()=>{if(data.loads.length>=40)throw Error('This worksheet accepts up to 40 load rows.');data.loads.push(newLoad());changed();renderLoads();});
+event('addrule',()=>{if(data.rules.length>=20)throw Error('This worksheet accepts up to 20 weekly rules.');data.rules.push(newRule());changed();renderRules();renderDeductions();});
+event('addded',()=>{if(data.deductions.length>=60)throw Error('This worksheet accepts up to 60 deduction or credit rows.');data.deductions.push(newDed());changed();renderDeductions();});
+event('print',()=>{if(!reviewed)report(true);window.print();});
+event('copy',async()=>{if(!reviewed)report(true);try{await navigator.clipboard.writeText($('message').value);notify('Draft copied. Nothing sent.');}catch{$('message').focus();$('message').select();notify('Draft selected. Use the device’s Copy action. Nothing sent.');}});
+event('save',()=>{if(data.label==='Fictional example')throw Error('The fictional example is not saved. Start a blank settlement for your own numbers.');if(!data.start||!data.end)throw Error('Enter both settlement dates before saving.');evaluateInput();const next=copy(data);next.id=next.id||uid();const all=records.filter(x=>x.id!==next.id);all.push(next);persist(all);data.id=next.id;dirty=false;refreshSaved();$('saved').value=next.id;notify('Settlement period saved in this browser only.');});
+event('open',()=>{const s=records.find(x=>x.id===$('saved').value);if(!s)throw Error('Choose a saved settlement period.');if(!okDiscard())return;data=copy(s);dirty=false;render();report(true);notify('Saved period opened. Changes are not auto-saved.');});
+event('clear',()=>{if(!confirm('Clear every saved settlement in this browser AND the current no-save worksheet? This cannot be undone without a backup.'))return;if(storage){if(localStorage.getItem(KEY)!==raw)throw Error('Local records changed in another tab. Reload to avoid clearing unreviewed changes.');localStorage.removeItem(KEY);if(localStorage.getItem(KEY)!==null)throw Error('Could not verify clearing local records.');raw=null;}records=[];data=blank();dirty=false;render();notify('Local settlement data cleared. Existing downloads were not changed.');});
+const to64=x=>{let r='';const a=new Uint8Array(x);for(let i=0;i<a.length;i+=8192)r+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(r)};
+const from64=s=>{val(typeof s==='string'&&s.length<=2e6&&/^[A-Za-z0-9+/]+={0,2}$/.test(s));return Uint8Array.from(atob(s),x=>x.charCodeAt(0));};
+async function key(pass,salt){if(typeof pass!=='string'||pass.trim().length<12||pass.length>256)throw Error('Use a passphrase of 12 or more characters.');if(!globalThis.crypto?.subtle)throw Error('Encrypted backup requires Web Crypto in a current browser.');const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function encrypt(payload,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(pass,salt),new TextEncoder().encode(JSON.stringify(payload)));return JSON.stringify({kind:'dlt-settlement-encrypted',version:1,salt:to64(salt),iv:to64(iv),data:to64(c)});}
+async function decrypt(raw,pass){
+ if(pass.trim().length<12)throw Error('Enter the original backup passphrase (12+ characters).');
+ try{const x=JSON.parse(raw);val(obj(x)&&x.kind==='dlt-settlement-encrypted'&&x.version===1);const salt=from64(x.salt),iv=from64(x.iv),body=from64(x.data);val(salt.length===16&&iv.length===12&&body.length>=16);const d=await crypto.subtle.decrypt({name:'AES-GCM',iv},await key(pass,salt),body);return cleanSaved(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(d)));}catch(err){throw Error('Could not restore: invalid file, unsupported record, or wrong passphrase. Nothing was replaced.');}
+}
+event('export',async()=>{if(!records.length)throw Error('There are no locally saved periods to back up.');const x=await encrypt(cleanSaved({version:1,records}),$('pass').value);const u=URL.createObjectURL(new Blob([x],{type:'application/json'}));const a=e('a');a.href=u;a.download='DLT-settlement-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('pass').value='';notify('Encrypted backup download requested.');});
+event('restore',async()=>{const f=$('backup-file').files?.[0];if(!f||f.size>2000000)throw Error('Select a valid settlement backup file smaller than 2 MB.');const got=await decrypt(await f.text(),$('pass').value);if(!confirm('Replace all current local records and discard the current worksheet with the '+got.records.length+' saved periods in this backup?'))return;persist(got.records);data=blank();dirty=false;$('pass').value='';$('backup-file').value='';render();notify('Backup restored to this browser.');});
+window.addEventListener('beforeunload',x=>{if(dirty){x.preventDefault();x.returnValue=''}});
+readStorage();render();if(storage)notify('No-save mode. Nothing is stored unless you explicitly save a settlement period.');
+</script></body></html>
