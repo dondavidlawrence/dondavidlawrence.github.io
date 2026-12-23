@@ -20,6 +20,7 @@
 </head><body><nav aria-label="Portfolio"><a href="/projects.html#eld-checker-project">← Portfolio resources</a></nav><main>
 <p>Fleet compliance · Interactive sample</p><h1>ELD Checker</h1><p>Can you tell which device you have when two records share an identifier?</p>
 <p class="note"><strong>Dated sample · December 21, 2026.</strong> This demo uses three selected records from FMCSA. It does not check today’s status, cover all devices, or determine whether you can use one. <a href="https://eld.fmcsa.dot.gov/List">Check the official FMCSA lists</a> before acting.</p>
+<p><strong>Weekly live verification:</strong> The separate Python project reads both official FMCSA lists through a scheduled GitHub Actions check. <a href="https://github.com/dondavidlawrence/eld-checker/blob/main/results/latest.json">View the latest dated verification result</a>. This does not update the sample below or certify any device for use.</p>
 <form id="lookup"><label for="query">ELD identifier, device name, or model</label><div class="row"><input id="query" placeholder="Example: ABC281" maxlength="80" required><button type="submit">Check sample</button></div></form>
 <div class="row" aria-label="Sample searches"><button type="button" data-query="ABC281">Revoked example</button><button type="button" data-query="WLI001">Shared ID example</button><button type="button" data-query="ZZZ999">No-match example</button></div>
 <section aria-live="polite" aria-atomic="true" id="results"><p>Pick an example or enter a device identifier to start.</p></section>
