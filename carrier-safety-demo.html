@@ -34,11 +34,11 @@
     <h3>Crash context</h3><p>3 fictional crashes: 1 fatal, 1 injury, 1 tow-away. Counts do not establish fault.</p>
     <h3>What the demo surfaced</h3><ul><li><strong>Medium:</strong> Safety rating is Conditional.</li><li><strong>Medium:</strong> Vehicle out-of-service rate 37.5% (18 of 48) vs. 22.26% national average: above the average.</li><li><strong>Medium:</strong> Driver out-of-service rate 8.2% (7 of 85) vs. 6.67% national average: above the average.</li><li><strong>Medium:</strong> MCS-150 last updated 2024-04-10, more than 24 months ago. Carriers must update it every 24 months or risk deactivation.</li><li><strong>Info:</strong> 1 crash(es) with a fatality in the window. Crash records don&#x27;t show who was at fault.</li></ul></section></details>
 <section class="pickup" id="verify-at-pickup" aria-labelledby="pickup-heading"><p class="eyebrow">Stage 2 · Fictional dock-side exercise</p><h2 id="pickup-heading">Verify at Pickup</h2><p>A carrier record helps you decide whether to tender. It does not tell you whether the truck at the dock is the one you approved. Run a pickup case below.</p><p class="muted">No live carrier records, credentials, bank details, pickup codes or location are collected. The code check is a simulation, not an authentication system.</p>
-<label for="pickup-case">Choose a fictional pickup case</label><select id="pickup-case"><option value="match">Matching carrier and equipment</option><option value="equipment">Different equipment arrives</option><option value="contact">Recent contact and payment changes</option><option value="payment">Payment change only</option><option value="missingCode">Pickup code is missing</option><option value="invalidCode">Pickup code is invalid or already used</option><option value="gps">GPS signal is missing</option><option value="confirmed">Contact change independently verified</option></select>
+<label for="pickup-case">Choose a fictional pickup case</label><select id="pickup-case"><option value="match">Matching carrier and equipment</option><option value="equipment">Different tractor arrives</option><option value="trailer">Different trailer arrives</option><option value="substitution">Substitution independently verified</option><option value="contact">Recent contact and payment changes</option><option value="payment">Payment change only</option><option value="missingCode">Pickup code is missing</option><option value="invalidCode">Pickup code is invalid or already used</option><option value="gps">GPS signal is missing</option><option value="confirmed">Contact change independently verified</option></select>
 <h3>Suggested next step</h3><p class="decision" id="pickup-decision" role="status" aria-atomic="true">Turn on JavaScript to run the fictional checks.</p>
 <h3>Simulated audit trail</h3><ol class="audit" id="pickup-audit"></ol>
 <p><strong>Payment is a separate workflow.</strong> Route any bank or remittance changes to finance for independent verification using contact details already on file. Dock staff neither need bank details nor use a payment change to approve cargo release. Hold when the pickup evidence itself is unresolved.</p>
-<p class="muted">A legitimate truck substitution can happen. Pause and verify the change through the carrier contact already on file, confirm the replacement plate and VIN, then log approval under site policy. Never clear a pickup solely because a device is near the dock.</p></section>
+<p class="muted">A legitimate truck substitution can happen. Pause and verify the change through the carrier contact already on file, confirm both tractor and trailer plates and VINs against authorized registration and carrier records, then log human approval under site policy. This demo does not query real registrations. Never clear a pickup solely because a device is near the dock.</p></section>
 </main><footer><a href="https://github.com/dondavidlawrence/carrier-safety-lookup">View the Python project and methodology</a> · <a href="https://safer.fmcsa.dot.gov/">Open FMCSA SAFER for official records</a><p><a href="https://donalddlawrence.com/#contact">Talk with Don about fleet operations</a></p></footer><script defer src="/assets/portfolio-analytics.js"></script>
 <script>
 (() => {
@@ -46,6 +46,8 @@
   const cases = {
     match: {},
     equipment: {equipment:'different'},
+    trailer: {trailer:'different'},
+    substitution: {equipment:'verified',trailer:'verified'},
     contact: {contact:'unverified', payment:true},
     payment: {payment:true},
     missingCode: {code:'missing'},
@@ -54,15 +56,16 @@
     confirmed: {contact:'verified'}
   };
   function check(c) {
-    const contact = c.contact || 'unchanged', equipment = c.equipment || 'match', code = c.code || 'valid', gps = c.gps || 'near';
+    const contact = c.contact || 'unchanged', equipment = c.equipment || 'match', trailer = c.trailer || 'match', code = c.code || 'valid', gps = c.gps || 'near';
     const reasons = [
       ['Carrier contact', contact==='unverified'?'Recent email or phone change is unresolved. Call the carrier using the number already on the approved record, not the new message.':contact==='verified'?'The contact change was independently confirmed with the approved carrier contact already on file.':'Sample pickup matches the contact on the approved record; no recent contact change is indicated.'],
-      ['Plate and VIN', equipment==='different'?'Approved sample plate DEMO-A17 and VIN label SAMPLE-VIN-41 do not match arriving plate DEMO-B28 and VIN label SAMPLE-VIN-52. Verify any substitution manually and update the approved record before moving on.':'Arriving plate DEMO-A17 and VIN label SAMPLE-VIN-41 match the approved sample record. These are not real identifiers.'],
+      ['Tractor plate and VIN', equipment==='different'?'Approved sample plate DEMO-A17 and VIN label SAMPLE-VIN-41 do not match arriving plate DEMO-B28 and VIN label SAMPLE-VIN-52. Verify any substitution manually and update the approved record before moving on.':equipment==='verified'?'Replacement tractor DEMO-B28 / SAMPLE-VIN-52 was independently verified against the fictional registration and carrier records and recorded by a human.':'Arriving plate DEMO-A17 and VIN label SAMPLE-VIN-41 match the approved sample record. These are not real identifiers.'],
+      ['Trailer plate and VIN', trailer==='different'?'Approved trailer DEMO-T09 / SAMPLE-TRAILER-09 does not match arriving DEMO-T18 / SAMPLE-TRAILER-18. Pause for independent registration and carrier-record verification.':trailer==='verified'?'Replacement trailer DEMO-T18 / SAMPLE-TRAILER-18 was verified against fictional registration and carrier records; human approval recorded.':'Trailer DEMO-T09 / SAMPLE-TRAILER-09 matches the independently vetted fictional record.'],
       ['One-time pickup code', code==='missing'?'No simulated code was presented. Hold and use the approved exception procedure.':code==='invalid'?'Simulated code is invalid or already used. Hold and confirm through dispatch; do not waive this check because other signals match.':'The fictional code is valid and unused for this example. No code is displayed or requested.'],
       ['GPS proximity', gps==='missing'?'No simulated GPS signal. Document the gap and follow site policy for an alternate corroborating check. GPS is not identity proof.':'The fictional location is near the dock. It corroborates timing/location only; it does not prove carrier identity.'],
       ['Payment check', c.payment?'New payment instructions are flagged for finance to independently verify using known contact information. This flag does not change the cargo decision.':'No change flagged in the separate payment workflow.']
     ];
-    const state=contact==='unverified'||code!=='valid'?'hold':equipment==='different'||gps==='missing'?'review':'ready';
+    const state=contact==='unverified'||code!=='valid'?'hold':equipment==='different'||trailer==='different'||gps==='missing'?'review':'ready';
     const action=state==='hold'?'Hold pickup: resolve the contact or code exception before release.':state==='review'?'Manual review: pause release and verify the exception under site policy.':'Ready for a human release decision: no unresolved pickup checks in this sample.';
     return {state,action,reasons};
   }
