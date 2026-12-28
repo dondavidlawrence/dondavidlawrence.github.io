@@ -76,6 +76,15 @@
   .alertbar input { width: auto; flex: 1 1 200px; background: #fff; }
   .trythis { margin: 12px 0 0; font-size: .9rem; color: var(--navy2); }
 
+  /* ownership: two distinct operational statuses */
+  .ownership-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0; }
+  .ownership-box { padding:12px; border:1px solid var(--line); background:var(--bg); border-radius:8px; min-width:0; overflow-wrap:anywhere; }
+  .ownership-box strong { display:block; margin-bottom:5px; }
+  .ownership-box[data-status="open"] { border:2px solid var(--out); background:var(--out-bg); color:var(--out); }
+  .ownership-box[data-status="accepted"] { border-color:var(--in); background:var(--in-bg); color:var(--in); }
+  #ownership-status { font-weight:650; margin:8px 0; }
+  .ownership-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  @media(max-width:480px){.ownership-grid,.ownership-controls{grid-template-columns:1fr}}
   /* log and summary */
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .log { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; }
@@ -189,6 +198,23 @@
     <p class="trythis" id="tryThis"></p>
   </section>
 
+  <section class="card" aria-labelledby="h-ownership">
+    <h2 id="h-ownership">4. Who was called? Who owns it?</h2>
+    <p>Follow the first alert on this fictional shipment through an escalation. Acknowledging a sensor alert is not accepting responsibility. The deadline stays with the load even if the backup is called.</p>
+    <div class="ownership-controls">
+      <div><label for="decision-deadline">Shipment decision deadline <span class="hint">Example time after the first alert, not a product rule</span></label><select id="decision-deadline"><option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select></div>
+      <div><label for="contact-response">Fictional response <span class="hint">Choose what actually happens when dispatch calls</span></label><select id="contact-response"><option value="primary">Primary accepts</option><option value="backup" selected>Primary unavailable; backup accepts</option><option value="late">Backup accepts after deadline</option><option value="none">Neither accepts</option></select></div>
+    </div>
+    <div class="ownership-grid">
+      <div class="ownership-box" id="contact-box"><strong>Contact attempted</strong><span id="contact-summary">Waiting for the first alert.</span></div>
+      <div class="ownership-box" id="owner-box"><strong>Responsibility accepted</strong><span id="owner-summary">Waiting for the first alert.</span></div>
+    </div>
+    <p id="ownership-deadline" class="small muted"></p>
+    <p id="ownership-status" role="status">No open alert yet.</p>
+    <p class="small muted" id="ownership-events"></p>
+    <p class="small muted">An unresolved issue cannot be marked as a completed handoff; escalate under actual site policy. Acceptance means somebody owns the next decision, not that product is approved or the issue resolved.</p>
+    <p id="logger-evidence" class="compare" hidden></p>
+  </section>
   <div class="two">
     <section class="card" aria-labelledby="h-log">
       <h2 id="h-log">What the dispatcher saw</h2>
@@ -201,7 +227,7 @@
   </div>
 
   <section class="card" aria-labelledby="h-hand">
-    <h2 id="h-hand">4. Handoff</h2>
+    <h2 id="h-hand">5. Handoff</h2>
     <div id="handoffWrap"></div>
   </section>
 </main>
@@ -362,6 +388,40 @@
     }
   ];
 
+  // Fourth, related shipment: a separate local logger and gateway record are
+  // subsequently recovered. The original telemetry gap remains visibly unknown.
+  SHIPMENTS.push({
+    id:"connectivity", name:"Connectivity gap with recovered evidence",
+    shipment:"DEMO-104", lane:"Fictional lane: Warehouse North to Clinic 7",
+    summary:"The remote feed goes quiet. A later local logger sample and gateway log help distinguish a connectivity interruption; missing remote readings remain unknown.",
+    tryThis:"Skip to end, then switch the response to Neither accepts. The recovered sample does not clear the handoff or replace missing remote readings.",
+    responder:{by:"J. Lindqvist, dispatcher (fictional)",afterMin:12},
+    notes:[{t:420,text:"Local logger sample and gateway outage log received (fictional evidence; not continuous coverage)"}],
+    localEvidence:{t:420,text:"A separate local logger recorded 4.1 °C at 11:15, and the gateway recorded a connection outage during the remote gap. This supports a connectivity issue; one sample does not establish the whole interval, product temperature, or device health."},
+    data:build({seed:104,hours:10,setpoint:4.0,tauDoorMin:35,tauPullMin:25,tauWallMin:180,ambient:function(){return 18;},doorOpen:never,unitOn:function(){return true;},silent:between(260,400)})
+  });
+
+  // Independent, deterministic example of dispatch contact and acceptance.
+  // Neither an alert acknowledgment nor temperature recovery closes this issue.
+  function ownership(shipment,res,deadlineMin,response,now){
+    if(!res.ok || !res.alerts.length || res.alerts[0].t>now) return {active:false};
+    var alert=res.alerts[0], deadline=alert.t+Math.max(1,Number(deadlineMin)||30);
+    var primary="M. Okafor (fictional primary)", backup="J. Lindqvist (fictional backup)";
+    var attempts=[{by:primary,t:alert.t}], backupAt=alert.t+Math.max(1,Math.floor((deadline-alert.t)/2));
+    if(response!=="primary" && now>=backupAt) attempts.push({by:backup,t:backupAt});
+    var acceptance=response==="primary"?{by:primary,t:alert.t+Math.min(5,deadline-alert.t)}:
+      response==="backup"?{by:backup,t:backupAt+5}:response==="late"?{by:backup,t:deadline+5}:null;
+    if(acceptance && acceptance.t>now) acceptance=null;
+    return {active:true,alertT:alert.t,deadline:deadline,attempts:attempts,accepted:acceptance,
+      overdue:acceptance?acceptance.t>deadline:now>=deadline,backup:backup};
+  }
+  function ownershipText(o){
+    if(!o.active)return "No ownership escalation in this replay yet.";
+    return "Contact attempted: "+o.attempts.map(function(a){return a.by+" at "+clock(a.t);}).join("; ")+
+      ". Responsibility accepted: "+(o.accepted?o.accepted.by+" at "+clock(o.accepted.t):"Nobody; OPEN – escalate and obtain named ownership")+
+      ". Original decision deadline: "+clock(o.deadline)+(o.overdue?" (MISSED)":"")+
+      ". "+(o.accepted?"Owner must make or arrange the next decision; product disposition remains with QA.":"Handoff remains incomplete; do not treat attempted contact as ownership.");
+  }
   function getShipment(id) {
     for (var i = 0; i < SHIPMENTS.length; i++) if (SHIPMENTS[i].id === id) return SHIPMENTS[i];
     return null;
@@ -646,7 +706,7 @@
   var api = {
     STEP_MIN: STEP_MIN, DEFAULTS: DEFAULTS, SHIPMENTS: SHIPMENTS,
     getShipment: getShipment, evaluate: evaluate, statusOf: statusOf, compareToDefaults: compareToDefaults,
-    handoff: handoff, clock: clock, span: span, later: later, toF: toF, cleanSettings: cleanSettings
+    handoff: handoff, ownership: ownership, ownershipText: ownershipText, clock: clock, span: span, later: later, toF: toF, cleanSettings: cleanSettings
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ColdChain = api;
@@ -966,6 +1026,20 @@
       (res.gaps.length ? '<p class="small muted" style="margin:10px 0 0">Worst case, the air was out of range for up to ' + esc(C.span(res.worstCaseOutMin)) + ". The data can't rule that out.</p>" : "");
   }
 
+  function currentOwnership(){return C.ownership(shipment(),state.res,$("decision-deadline").value,$("contact-response").value,state.cursor);}
+  function updateOwnership() {
+    var o=currentOwnership(), cb=$("contact-box"), ob=$("owner-box");
+    $("contact-summary").textContent=o.active?o.attempts.map(function(a){return a.by+" · "+C.clock(a.t);}).join("; "):"Waiting for first alert.";
+    $("owner-summary").textContent=o.active?(o.accepted?o.accepted.by+" · "+C.clock(o.accepted.t):"Unassigned — OPEN"):"Waiting for first alert.";
+    ob.dataset.status=o.active?(o.accepted?"accepted":"open"):"waiting";
+    $("ownership-deadline").textContent=o.active?"First alert: "+C.clock(o.alertT)+" · Original decision deadline: "+C.clock(o.deadline)+(o.overdue?" (MISSED)":""):"Clock starts at the first alert in this exercise.";
+    var message=o.active?(o.accepted?(o.overdue?"Ownership accepted after the deadline; lateness remains on record.":"Ownership accepted; decision is still pending."):(o.overdue?"Deadline missed. Backup contacted; escalation remains open.":"Contact attempted; still waiting for a named owner.")):"No open alert yet.";
+    if($("ownership-status").textContent!==message)$("ownership-status").textContent=message;
+    $("ownership-events").textContent=o.active?"Backup: "+o.backup+" · "+(o.attempts.length>1?"called at "+C.clock(o.attempts[1].t):"not yet needed"):"";
+    var e=shipment().localEvidence, ev=$("logger-evidence");
+    ev.hidden=!e || state.cursor<e.t;
+    ev.textContent=ev.hidden?"": "Recovered evidence: "+e.text;
+  }
   function updateHandoff() {
     var wrap = $("handoffWrap"), res = state.res;
     if (!res.ok || !atEnd()) {
@@ -975,7 +1049,8 @@
     wrap.innerHTML = '<p class="small muted" style="margin:0 0 8px">Ready to paste into an email, ticket or shift log. You can edit it here first. It leaves the product decision to a person.</p>' +
       '<textarea id="handoff" aria-label="Handoff note" spellcheck="false"></textarea>' +
       '<div class="controls" style="margin:10px 0 0"><button type="button" class="primary" id="copy">Copy handoff</button><span id="copied" class="copied" aria-live="polite"></span></div>';
-    $("handoff").value = C.handoff(shipment(), res);
+    $("handoff").value = C.handoff(shipment(), res)+"\n\nOwnership escalation (first alert):\n"+C.ownershipText(currentOwnership())+
+      (shipment().localEvidence?"\n\nRecovered evidence: "+shipment().localEvidence.text:"");
     $("copy").addEventListener("click", copyHandoff);
   }
 
@@ -993,7 +1068,8 @@
     updateNow();
     updateLog();
     updateAlertBar();
-    var endState = atEnd() + "|" + JSON.stringify(state.res.ok ? [state.res.settings, state.acks] : state.res.error) + state.id;
+    updateOwnership();
+    var endState = atEnd() + "|" + JSON.stringify(state.res.ok ? [state.res.settings, state.acks, $("decision-deadline").value, $("contact-response").value] : state.res.error) + state.id;
     if (endState !== lastEndState) { updateSummary(); updateHandoff(); lastEndState = endState; }
     $("play").textContent = state.playing ? "Pause" : (atEnd() ? "Replay" : (state.cursor > 0 ? "Resume" : "Play"));
   }
@@ -1049,6 +1125,7 @@
 
   function init() {
     buildPicker();
+    ["decision-deadline","contact-response"].forEach(function(id){$(id).addEventListener("change",render);});
     ["low", "high", "delay", "nodata"].forEach(function (id) {
       $(id).addEventListener("input", onSettingsChange);
       $(id).addEventListener("change", onSettingsChange);
@@ -1056,6 +1133,7 @@
     $("resetSettings").addEventListener("click", function () {
       $("low").value = C.DEFAULTS.low; $("high").value = C.DEFAULTS.high;
       $("delay").value = String(C.DEFAULTS.delayMin); $("nodata").value = String(C.DEFAULTS.noDataMin);
+      $("decision-deadline").value="30"; $("contact-response").value="backup";
       onSettingsChange();
     });
     $("play").addEventListener("click", function () { if (state.playing) { stop(); render(); } else play(); });
