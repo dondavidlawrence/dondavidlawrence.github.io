@@ -29,4 +29,5 @@ function render(){const a=assess(sel.value);summary.textContent=a.count+' of 8 s
 svg.innerHTML=a.rows.map((r,i)=>{const x=32+i*35;return '<rect x="'+x+'" y="31" width="31" height="46" rx="2" fill="'+(r.ready?'#206355':'#edc376')+'" stroke="#333f42"/><text x="'+(x+15.5)+'" y="58" text-anchor="middle" fill="'+(r.ready?'white':'#142e35')+'" font-size="13" font-weight="700">'+(i+1)+'</text>'}).join('');
 out.replaceChildren(...a.rows.map((r,i)=>{const card=document.createElement('section');card.className='card';let heading=document.createElement('h3');heading.textContent=(i+1)+'. '+r.name;let stat=document.createElement('p');stat.className='meta';stat.textContent=r.ready?'Evidence complete':'Action required';let obs=document.createElement('p');obs.textContent='Nov 4: '+r.scores[0]+' · Nov 6: '+r.scores[1]+' (fictional observations)';let list=document.createElement('ul');for(const c of r.checks){const li=document.createElement('li');li.textContent=c.label+(c.critical?' · critical':'')+' — '+c.status;list.append(li)}card.append(heading,stat,obs,list);return card}));}
 sel.addEventListener('change',render);render();
-</script></body></html>
+</script><script defer src="/assets/portfolio-analytics.js"></script>
+</body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website test mode | DonaldDLawrence.com</title><meta name="description" content="Browser-local test mode for voluntary QA traffic exclusion.">
+<meta name="robots" content="noindex, follow"><meta name="theme-color" content="#102f3b">
+<link rel="canonical" href="https://donalddlawrence.com/qa/"><link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/assets/portfolio-entry.css">
+</head><body><a class="skip" href="#main">Skip to content</a><header class="hero"><div class="wrap"><p class="eyebrow">Website testing · this browser only</p><h1>Portfolio test mode</h1><p>Toggle this before reviewing website changes. The setting is stored only in this browser.</p></div></header>
+<main id="main" class="wrap"><section class="soft" aria-labelledby="status-heading"><h2 id="status-heading">Current setting</h2><p class="status" id="status" role="status">Checking…</p><div class="actions"><button class="btn primary" id="start" type="button">Exclude this browser’s test traffic</button><button class="btn" id="stop" type="button">Resume normal analytics</button></div><noscript>JavaScript must be enabled to change the setting.</noscript><p class="small">Applies to the website’s manually installed Cloudflare page-view beacon on future page loads. It cannot remove earlier visits, change server logs or affect other browsers. Some pages do not have a beacon.</p></section><p class="actions"><a class="btn" href="/">Open executive portfolio</a><a class="btn" href="/trucking-tools.html">Open trucking tools</a></p></main><footer><div class="wrap">DonaldDLawrence.com · <a href="/">Executive portfolio</a> · <a href="/trucking-tools.html">Trucking tools &amp; resources</a></div></footer>
+<script>
+(function(){
+ "use strict";
+ var status=document.getElementById("status"),start=document.getElementById("start"),stop=document.getElementById("stop"),key="dl_portfolio_qa";
+ function refresh(){
+  try {var enabled=localStorage.getItem(key)==="1"; status.textContent=enabled?"Test mode ON: future manual beacon loads are excluded.":"Test mode OFF: normal analytics.";start.disabled=enabled;stop.disabled=!enabled;}
+  catch(e){status.textContent="Browser storage is unavailable. Use a separate preview for testing.";start.disabled=true;stop.disabled=true;}
+ }
+ start.addEventListener("click",function(){try{localStorage.setItem(key,"1");refresh();}catch(e){status.textContent="Could not save the setting. Use a separate preview for testing.";}});
+ stop.addEventListener("click",function(){try{localStorage.removeItem(key);refresh();}catch(e){status.textContent="Could not change the setting.";}});
+ refresh();
+}());
+</script>
+
+</body></html>

@@ -141,5 +141,5 @@ for(const button of document.querySelectorAll("[data-query]"))button.addEventLis
 setInterval(()=>{if(activeMode==="daily"&&activeChecked!==null&&Date.now()-activeChecked>MAX_AGE)unavailable("Couldn't verify: the daily data is stale.");},60000);
 loadDaily();
 </script>
-<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a42c2b35fed74b96b82178d8495a2344"}'></script>
+<script defer src="/assets/portfolio-analytics.js"></script>
 </body></html>
