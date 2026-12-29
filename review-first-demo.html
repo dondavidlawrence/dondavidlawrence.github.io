@@ -23,7 +23,7 @@
 </style></head>
 <body><nav class="wrap"><a href="/#review-first-project">← Back to selected projects</a></nav><main class="wrap">
 <header class="hero"><p class="eyebrow">Donald Lawrence · Fleet safety &amp; applied machine learning</p><h1>Review First</h1><p>Two trucks brake at 0.54 g from 54 mph. Which clip should a fleet safety reviewer watch first?</p><span class="badge">Simulated data · No real drivers or video</span></header>
-<section class="panel" aria-labelledby="try"><h2 id="try">Try the review queue</h2><p>Switch from a braking threshold to the model. Then turn off the forward sensor and see what the model loses.</p>
+<section class="panel" aria-labelledby="try"><h2 id="try">Try the review queue</h2><p><strong>Try this first:</strong> Switch from the braking threshold to model ranking, then turn off the forward sensor. Reveal each event’s simulated context and record a practice decision and reason. Notice what the model can rank and what the human must decide.</p>
 <form id="sim"><fieldset><legend>Queue method</legend><div class="choices"><label><input type="radio" name="method" value="threshold" checked> Braking threshold</label><label><input type="radio" name="method" value="model"> Model ranking</label></div></fieldset>
 <fieldset><legend>Forward sensor</legend><div class="choices"><label><input type="radio" name="sensor" value="on" checked> Available</label><label><input type="radio" name="sensor" value="off"> Unavailable</label></div></fieldset>
 <p id="explanation" role="status">The threshold puts both clips first because both meet the 0.50 g cutoff.</p><noscript><p>JavaScript is off. You can still read the threshold example, reveal the simulated context and compare the benchmark below.</p></noscript>
