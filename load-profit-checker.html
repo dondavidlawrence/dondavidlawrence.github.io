@@ -36,6 +36,7 @@
   .hint { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
   .field { position: relative; }
   .field input { width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid #b9c4d2; border-radius: 7px; background: #fffbea; color: var(--ink); }
+  .field input[aria-invalid="true"] { border: 2px solid var(--loses); }
   .field input:focus { outline: 2px solid var(--gold); border-color: var(--navy2); }
   .pre, .suf { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: .95rem; }
   .pre { left: 11px; } .suf { right: 11px; }
@@ -81,7 +82,7 @@
 <body>
 <header>
   <div class="wrap">
-    <p style="margin-bottom:14px"><a style="color:#ffdd6e;text-underline-offset:.2em" href="/#resources">← Back to industry tools</a></p>
+    <p style="margin-bottom:14px"><a style="color:#ffdd6e;text-underline-offset:.2em" href="/trucking-tools.html">← Back to industry tools</a></p>
     <p class="kicker">Free load profit checker</p>
     <h1>What rate makes this load worth taking?</h1>
     <p>Put in the loaded miles, the empty miles to get there, and what your truck costs to run. You'll see the lowest rate that covers the truck, the rate that pays you too, and how a broker's offer stacks up.</p>
@@ -201,33 +202,53 @@
     return isFinite(n) ? n : 0;
   }
 
+  function readNonnegative(i, fields) {
+    var values = {};
+    for (var key in fields) {
+      var raw = i[key];
+      var label = fields[key];
+      if (raw == null || (typeof raw === "string" && raw.trim() === "")) {
+        values[key] = 0;
+        continue;
+      }
+      var clean = typeof raw === "string" ? raw.trim().replace(/[$,%\s]/g, "") : raw;
+      var n = typeof clean === "number" ? clean :
+        typeof clean === "string" && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(clean) ? Number(clean) : NaN;
+      if (!Number.isFinite(n)) return { ok: false, field: key, error: label + " must be a valid number." };
+      if (n < 0) return { ok: false, field: key, error: label + " cannot be negative." };
+      values[key] = n === 0 ? 0 : n;
+    }
+    return { ok: true, values: values };
+  }
+
   // Quick operating cost per mile from a normal month.
   function costPerMile(e) {
-    var miles = num(e.monthlyMiles);
-    var mpg = num(e.mpg);
-    if (miles <= 0) return { ok: false, error: "Enter the miles you drive in a normal month." };
-    if (mpg <= 0) return { ok: false, error: "Enter your average miles per gallon." };
-    var fixed = num(e.monthlyFixed) / miles;
-    var fuel = num(e.dieselPrice) / mpg;
-    var other = num(e.otherPerMile);
+    var parsed = readNonnegative(e, { monthlyMiles: "Miles in a normal month", monthlyFixed: "Fixed bills per month",
+      dieselPrice: "Diesel price per gallon", mpg: "Miles per gallon", otherPerMile: "Maintenance, tires and other per mile" });
+    if (!parsed.ok) return parsed;
+    var v = parsed.values, miles = v.monthlyMiles, mpg = v.mpg;
+    if (miles <= 0) return { ok: false, field: "monthlyMiles", error: "Enter the miles you drive in a normal month." };
+    if (mpg <= 0) return { ok: false, field: "mpg", error: "Enter your average miles per gallon." };
+    var fixed = v.monthlyFixed / miles;
+    var fuel = v.dieselPrice / mpg;
+    var other = v.otherPerMile;
     return { ok: true, fixed: fixed, fuel: fuel, other: other, total: fixed + fuel + other };
   }
 
   // One load. Inputs: loadedMiles, deadheadMiles, costPerMile, payPerMile,
   // feePct and marginPct as percents (3 means 3%), rate (optional, total $ offered).
   function checkLoad(i) {
-    var loaded = num(i.loadedMiles);
-    var dead = Math.max(0, num(i.deadheadMiles));
-    var op = num(i.costPerMile);
-    var pay = Math.max(0, num(i.payPerMile));
-    var fee = num(i.feePct) / 100;
-    var margin = Math.max(0, num(i.marginPct)) / 100;
-    var rate = num(i.rate);
+    var parsed = readNonnegative(i, { loadedMiles: "Loaded miles", deadheadMiles: "Empty miles to pick up",
+      rate: "Rate offered", costPerMile: "Cost per mile", payPerMile: "Your pay per mile",
+      feePct: "Percent fees", marginPct: "Profit margin" });
+    if (!parsed.ok) return parsed;
+    var v = parsed.values, loaded = v.loadedMiles, dead = v.deadheadMiles, op = v.costPerMile;
+    var pay = v.payPerMile, fee = v.feePct / 100, margin = v.marginPct / 100, rate = v.rate;
 
-    if (loaded <= 0) return { ok: false, error: "Enter the loaded miles for this load." };
-    if (op <= 0) return { ok: false, error: "Enter your cost per mile." };
-    if (fee < 0 || fee >= 0.5) return { ok: false, error: "Percent fees should be between 0 and 50." };
-    if (fee + margin >= 1) return { ok: false, error: "Fees plus profit margin must be under 100%." };
+    if (loaded <= 0) return { ok: false, field: "loadedMiles", error: "Enter the loaded miles for this load." };
+    if (op <= 0) return { ok: false, field: "costPerMile", error: "Enter your cost per mile." };
+    if (fee >= 0.5) return { ok: false, field: "feePct", error: "Percent fees must be at least 0 and less than 50." };
+    if (fee + margin >= 1) return { ok: false, field: "marginPct", error: "Fees plus profit margin must be under 100%." };
 
     var total = loaded + dead;
     function level(perTotalMile) {
@@ -336,17 +357,33 @@
       "</td><td>" + usd(lvl.total) + "</td><td>" + cents(lvl.perLoadedMile) + "</td><td>" + cents(lvl.perTotalMile) + "</td></tr>";
   }
 
+  var loadFields = { loadedMiles: "loaded", deadheadMiles: "deadhead", rate: "rate", costPerMile: "cpm",
+    payPerMile: "pay", feePct: "fee", marginPct: "margin" };
+  var estimateFields = { monthlyMiles: "eMiles", monthlyFixed: "eFixed", dieselPrice: "eDiesel", mpg: "eMpg", otherPerMile: "eOther" };
+  function clearInvalid(fields) {
+    Object.keys(fields).forEach(function (key) {
+      var el = $(fields[key]); el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby");
+    });
+  }
+  function markInvalid(fields, key, messageId) {
+    if (!fields[key]) return;
+    var el = $(fields[key]);
+    el.setAttribute("aria-invalid", "true");
+    el.setAttribute("aria-describedby", messageId);
+  }
   function render() {
     var box = $("results");
-    var hasAny = $("loaded").value !== "" || $("cpm").value !== "";
+    clearInvalid(loadFields);
+    var hasAny = Object.keys(loadFields).some(function (key) { return $(loadFields[key]).value.trim() !== ""; });
     var r = C.checkLoad({
       loadedMiles: $("loaded").value, deadheadMiles: $("deadhead").value, rate: $("rate").value,
       costPerMile: $("cpm").value, payPerMile: $("pay").value, feePct: $("fee").value, marginPct: $("margin").value
     });
     var h = "<h2>Rates for this load</h2>";
     if (!r.ok) {
-      box.innerHTML = h + (hasAny ? '<p class="error">' + esc(r.error) + "</p>"
+      box.innerHTML = h + (hasAny ? '<p id="load-error" class="error">' + esc(r.error) + "</p>"
         : '<p class="empty">Enter the loaded miles and your cost per mile to see the rates.</p>');
+      if (hasAny) markInvalid(loadFields, r.field, "load-error");
       return;
     }
 
@@ -393,11 +430,13 @@
   }
 
   function renderEstimate() {
+    clearInvalid(estimateFields);
     var e = C.costPerMile({ monthlyMiles: $("eMiles").value, monthlyFixed: $("eFixed").value,
       dieselPrice: $("eDiesel").value, mpg: $("eMpg").value, otherPerMile: $("eOther").value });
     var any = ["eMiles", "eFixed", "eDiesel", "eMpg", "eOther"].some(function (id) { return $(id).value !== ""; });
+    $("estOut").classList.toggle("error", any && !e.ok);
     if (!any) { $("estOut").textContent = ""; return null; }
-    if (!e.ok) { $("estOut").textContent = e.error; return null; }
+    if (!e.ok) { $("estOut").textContent = e.error; markInvalid(estimateFields, e.field, "estOut"); return null; }
     $("estOut").textContent = "About " + perMi(e.total) + ": fixed " + perMi(e.fixed) + ", fuel " + perMi(e.fuel) + ", other " + perMi(e.other) + ".";
     return e;
   }
