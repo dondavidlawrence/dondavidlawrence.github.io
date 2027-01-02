@@ -61,6 +61,7 @@
   .verdict h3 { margin: 0 0 6px; font-size: 1.1rem; }
   .verdict p { margin: 4px 0; }
   .v-good { background: var(--good-bg); } .v-good h3 { color: var(--good); }
+  .v-break, .v-unset, .v-pay { background: var(--thin-bg); } .v-break h3, .v-unset h3, .v-pay h3 { color: var(--thin); }
   .v-thin { background: var(--thin-bg); } .v-thin h3 { color: var(--thin); }
   .v-truck { background: var(--truck-bg); } .v-truck h3 { color: var(--truck); }
   .v-loses { background: var(--loses-bg); } .v-loses h3 { color: var(--loses); }
@@ -123,7 +124,7 @@
         <div class="field has-suf"><input id="fee" inputmode="decimal" placeholder="e.g. 3" data-save><span class="suf">%</span></div>
       </div>
       <div>
-        <label for="margin">Profit margin you want <span class="hint">Optional. On top of costs and your pay</span></label>
+        <label for="margin">Profit margin you want <span class="hint">Optional. Percent of gross load revenue remaining after fees, truck costs and your pay (not markup)</span></label>
         <div class="field has-suf"><input id="margin" inputmode="decimal" placeholder="e.g. 10" data-save><span class="suf">%</span></div>
       </div>
     </div>
@@ -136,11 +137,11 @@
           <div class="field"><input id="eMiles" inputmode="decimal" placeholder="e.g. 10,000" data-save></div>
         </div>
         <div>
-          <label for="eFixed">Fixed bills per month <span class="hint">Truck and trailer notes, insurance, permits, ELD, parking</span></label>
+          <label for="eFixed">Fixed bills per month <span class="hint">Truck and trailer notes, insurance, permits, ELD, parking. Enter 0 only if none</span></label>
           <div class="field has-pre"><span class="pre">$</span><input id="eFixed" inputmode="decimal" placeholder="e.g. 4,750" data-save></div>
         </div>
         <div>
-          <label for="eDiesel">Diesel price per gallon</label>
+          <label for="eDiesel">Diesel price per gallon <span class="hint">Enter 0 only if fuel is fully covered elsewhere</span></label>
           <div class="field has-pre"><span class="pre">$</span><input id="eDiesel" inputmode="decimal" placeholder="e.g. 3.75" data-save></div>
         </div>
         <div>
@@ -148,7 +149,7 @@
           <div class="field"><input id="eMpg" inputmode="decimal" placeholder="e.g. 6.5" data-save></div>
         </div>
         <div>
-          <label for="eOther">Maintenance, tires and other per mile <span class="hint">Set-aside per mile</span></label>
+          <label for="eOther">Maintenance, tires and other per mile <span class="hint">Set-aside per mile. Enter 0 only if none</span></label>
           <div class="field has-pre has-suf"><span class="pre">$</span><input id="eOther" inputmode="decimal" placeholder="e.g. 0.29" data-save><span class="suf">/mi</span></div>
         </div>
       </div>
@@ -161,6 +162,7 @@
     <div class="row-actions">
       <button type="button" id="example">Try an example</button>
       <button type="button" id="clear">Clear</button>
+      <span id="exampleStatus" role="status" class="est-out"></span>
     </div>
   </form>
 
@@ -226,6 +228,10 @@
     var parsed = readNonnegative(e, { monthlyMiles: "Miles in a normal month", monthlyFixed: "Fixed bills per month",
       dieselPrice: "Diesel price per gallon", mpg: "Miles per gallon", otherPerMile: "Maintenance, tires and other per mile" });
     if (!parsed.ok) return parsed;
+    var explicit = { monthlyFixed: "fixed bills", dieselPrice: "diesel price", otherPerMile: "maintenance and other costs per mile" };
+    for (var key in explicit) {
+      if (e[key] == null || String(e[key]).trim() === "") return { ok: false, field: key, error: "Enter " + explicit[key] + ", or explicitly enter 0 if none." };
+    }
     var v = parsed.values, miles = v.monthlyMiles, mpg = v.mpg;
     if (miles <= 0) return { ok: false, field: "monthlyMiles", error: "Enter the miles you drive in a normal month." };
     if (mpg <= 0) return { ok: false, field: "mpg", error: "Enter your average miles per gallon." };
@@ -233,6 +239,13 @@
     var fuel = v.dieselPrice / mpg;
     var other = v.otherPerMile;
     return { ok: true, fixed: fixed, fuel: fuel, other: other, total: fixed + fuel + other };
+  }
+
+  // Round minimum amounts upward to the next billable cent, never downward.
+  function ceilCent(n) {
+    var scaled = n * 100;
+    var nearest = Math.round(scaled);
+    return (Math.abs(scaled - nearest) <= Number.EPSILON * Math.max(1, Math.abs(scaled)) * 4 ? nearest : Math.ceil(scaled)) / 100;
   }
 
   // One load. Inputs: loadedMiles, deadheadMiles, costPerMile, payPerMile,
@@ -285,11 +298,13 @@
       var afterCosts = rate - fees - truckCost;          // left for you before your pay
       var afterPay = afterCosts - total * pay;           // left after your pay too
       var verdict;
-      // Same order and wording as the paid sheet's Load Check tab.
-      if (rate >= target.total - 0.005) verdict = "good";
-      else if (rate >= withPay.total - 0.005) verdict = "thin";
-      else if (rate >= breakEven.total - 0.005) verdict = "truck";
-      else verdict = "loses";
+      if (rate < ceilCent(breakEven.total)) verdict = "loses";
+      else if (Math.abs(afterCosts) < 0.005) verdict = "break";
+      else if (!out.hasPay) verdict = "unset";
+      else if (rate < ceilCent(withPay.total)) verdict = "truck";
+      else if (Math.abs(afterPay) < 0.005 || !out.hasMargin) verdict = "pay";
+      else if (rate < ceilCent(target.total)) verdict = "thin";
+      else verdict = "good";
       out.offer = {
         rate: rate,
         perLoadedMile: rate / loaded,
@@ -308,13 +323,16 @@
   }
 
   var VERDICTS = {
-    good: "Good load",
+    good: "Meets your profit target",
+    break: "Truck break-even: nothing left for owner pay",
+    unset: "Above truck costs: owner pay not set",
+    pay: "Covers truck and your pay",
     thin: "OK: pays you, thin margin",
     truck: "Covers the truck, not you",
     loses: "Loses money"
   };
 
-  var api = { num: num, costPerMile: costPerMile, checkLoad: checkLoad, VERDICTS: VERDICTS };
+  var api = { num: num, costPerMile: costPerMile, checkLoad: checkLoad, ceilCent: ceilCent, VERDICTS: VERDICTS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LoadCalc = api;
 })(this);
@@ -333,10 +351,22 @@
   function usd(n) { return money0.format(Math.round(n)); }
   function perMi(n) { return money2.format(n) + "/mi"; }
   function cents(n) { return money2.format(n); }
+  function minimum(n) { return cents(C.ceilCent(n)); }
   function pct(n) { return Math.round(n * 100) + "%"; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
+
   var saved = document.querySelectorAll("[data-save]");
+  var exampleSnapshot = null;
+  function restoreExample() {
+    if (!exampleSnapshot) return;
+    exampleSnapshot.values.forEach(function (entry) { $(entry.id).value = entry.value; });
+    $("est").open = exampleSnapshot.estOpen;
+    exampleSnapshot = null;
+    $("example").textContent = "Try an example";
+    $("exampleStatus").textContent = "Your own entries are restored.";
+    renderEstimate(); render();
+  }
 
   function load() {
     try {
@@ -345,6 +375,7 @@
     } catch (e) { /* private mode: nothing saved */ }
   }
   function save() {
+    if (exampleSnapshot) return; // Fictional values never overwrite your settings.
     try {
       var s = {};
       saved.forEach(function (el) { if (el.value !== "") s[el.id] = el.value; });
@@ -354,7 +385,7 @@
 
   function row(label, sub, lvl, key) {
     return '<tr' + (key ? ' class="key"' : "") + '><td>' + label + (sub ? "<small>" + sub + "</small>" : "") +
-      "</td><td>" + usd(lvl.total) + "</td><td>" + cents(lvl.perLoadedMile) + "</td><td>" + cents(lvl.perTotalMile) + "</td></tr>";
+      "</td><td>" + minimum(lvl.total) + "</td><td>" + minimum(lvl.perLoadedMile) + "</td><td>" + minimum(lvl.perTotalMile) + "</td></tr>";
   }
 
   var loadFields = { loadedMiles: "loaded", deadheadMiles: "deadhead", rate: "rate", costPerMile: "cpm",
@@ -388,20 +419,20 @@
     }
 
     var floor = r.hasPay ? r.withPay : r.breakEven;
-    h += '<p class="answer">Take it at <strong>' + usd(floor.total) + "</strong> or more, which is <strong>" +
-      cents(floor.perLoadedMile) + "</strong> a loaded mile" +
+    h += '<p class="answer">' + (r.hasPay ? "Minimum to cover your costs and pay: " : "Truck-only minimum (not a recommendation): ") + '<strong>' + minimum(floor.total) + "</strong>, or <strong>" +
+      minimum(floor.perLoadedMile) + "</strong> per loaded mile" +
       (r.hasPay ? ". That covers the truck, fees and your pay." : ". That covers the truck and fees, with nothing left for you.") + "</p>";
 
     h += "<table><thead><tr><th></th><th>Total rate</th><th>Per loaded mile</th><th>Per total mile</th></tr></thead><tbody>";
     h += row("Break-even", "Covers the truck and fees, $0 for you", r.breakEven, !r.hasPay);
     if (r.hasPay) h += row("Pays you too", "Your floor for this load", r.withPay, true);
-    if (r.hasMargin) h += row("Target", "Adds your profit margin", r.target, false);
-    h += "</tbody></table>";
+    if (r.hasMargin) h += row("Target", "Profit as a share of gross load revenue", r.target, false);
+    h += "</tbody></table><p class='note'>Minimum offers and per-mile minimums are rounded up separately to cents.</p>";
 
     if (r.deadheadMiles > 0) {
       h += '<p class="note">The ' + int.format(r.deadheadMiles) + " empty miles are " + pct(r.deadheadShare) +
         " of this trip and cost about " + usd(r.deadheadCost) + " to run. With no deadhead, break-even would be " +
-        cents(r.noDeadheadBreakEvenPerLoadedMile) + " a loaded mile instead of " + cents(r.breakEven.perLoadedMile) + ".</p>";
+        minimum(r.noDeadheadBreakEvenPerLoadedMile) + " a loaded mile instead of " + minimum(r.breakEven.perLoadedMile) + ".</p>";
     } else {
       h += '<p class="note">No deadhead entered, so loaded and total miles are the same. Add the empty miles to the pickup to see what they cost you.</p>';
     }
@@ -410,20 +441,23 @@
     if (o) {
       var label = C.VERDICTS[o.verdict];
       h += '<div class="verdict v-' + o.verdict + '"><h3>' + esc(label) + "</h3>";
-      h += "<p>" + usd(o.rate) + " is " + cents(o.perLoadedMile) + " a loaded mile (" + cents(o.perTotalMile) + " over all miles).</p>";
-      var feeText = o.fees > 0 ? "After truck costs, fuel included, and " + usd(o.fees) + " in fees" : "After truck costs, fuel included";
+      h += "<p>" + cents(o.rate) + " is " + cents(o.perLoadedMile) + " a loaded mile (" + cents(o.perTotalMile) + " over all miles).</p>";
+      var feeText = o.fees > 0 ? "After truck costs, fuel included, and " + cents(o.fees) + " in fees" : "After truck costs, fuel included";
       if (o.afterCosts >= 0) {
-        h += "<p>" + feeText + ", about " + usd(o.afterCosts) + " is left before you pay yourself.";
+        h += "<p>" + feeText + ", about " + cents(o.afterCosts) + " is left before you pay yourself.";
       } else {
-        h += "<p>" + feeText + ", you'd be " + usd(-o.afterCosts) + " in the hole before paying yourself.";
+        h += "<p>" + feeText + ", you'd be " + cents(-o.afterCosts) + " in the hole before paying yourself.";
       }
       if (r.hasPay && o.afterCosts >= 0) {
-        if (o.afterPay >= 0) h += " After your pay, " + usd(o.afterPay) + " is left.";
+        if (o.afterPay >= -0.0000001) h += " After your pay, " + cents(Math.max(0, o.afterPay)) + " is left."; else h += " After your pay, you would be short " + cents(-o.afterPay) + ".";
       }
       h += "</p>";
-      if (o.verdict === "loses") h += "<p>Ask for at least " + usd(r.breakEven.total) + " just to cover the truck" + (r.hasPay ? ", or " + usd(r.withPay.total) + " to pay you too." : ".") + "</p>";
-      else if (o.verdict === "truck") h += "<p>Ask for " + usd(o.shortOfWithPay) + " more to reach your floor of " + usd(r.withPay.total) + ".</p>";
-      else if (o.verdict === "thin" && r.hasMargin) h += "<p>" + usd(o.shortOfTarget) + " more would reach your target of " + usd(r.target.total) + ".</p>";
+      if (o.verdict === "loses") h += "<p>Ask for at least " + minimum(r.breakEven.total) + " just to cover the truck" + (r.hasPay ? ", or " + minimum(r.withPay.total) + " to pay you too." : ".") + "</p>";
+      else if (o.verdict === "truck") h += "<p>Ask for " + minimum(o.shortOfWithPay) + " more to reach your floor of " + minimum(r.withPay.total) + ".</p>";
+      else if (o.verdict === "thin" && r.hasMargin) h += "<p>" + minimum(o.shortOfTarget) + " more would reach your target of " + minimum(r.target.total) + ".</p>";
+      if (o.verdict === "unset") h += "<p>Set your own pay before deciding whether this load is profitable.</p>";
+      if (o.verdict === "break") h += "<p>This is truck break-even, not a profitable load.</p>";
+      if (o.verdict === "pay" && r.hasMargin) h += "<p>Your desired profit margin is not met.</p>";
       h += "</div>";
     }
     box.innerHTML = h;
@@ -453,13 +487,20 @@
   });
 
   $("example").addEventListener("click", function () {
+    if (exampleSnapshot) { restoreExample(); return; }
+    exampleSnapshot = { values: Array.from(document.querySelectorAll("#f input"), function (el) { return { id: el.id, value: el.value }; }), estOpen: $("est").open };
+    $("example").textContent = "Return to my entries";
+    $("exampleStatus").textContent = "Fictional example — changes here are not saved.";
     var ex = { loaded: 915, deadhead: 120, rate: 2100, cpm: 1.342, pay: 0.60, fee: 3, margin: 10,
       eMiles: 10000, eFixed: 4750, eDiesel: 3.75, eMpg: 6.5, eOther: 0.29 };
     Object.keys(ex).forEach(function (k) { $(k).value = ex[k]; });
-    save(); renderEstimate(); render();
+    renderEstimate(); render();
   });
 
   $("clear").addEventListener("click", function () {
+    if (exampleSnapshot) { restoreExample(); return; }
+    if (!confirm("Clear all current entries and saved cost settings in this browser?")) return;
+    $("exampleStatus").textContent = "";
     document.querySelectorAll("#f input").forEach(function (el) { el.value = ""; });
     try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
     renderEstimate(); render();

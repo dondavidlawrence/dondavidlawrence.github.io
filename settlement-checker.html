@@ -188,7 +188,9 @@ function report(auto=false){
   function display(x){
    const row=e('div');row.className='report-row';row.append(e('h3',x.label),e('p','Expected under inputs: '+money(x.expected)+' · Amount on statement: '+money(x.paid)+(x.diff===null?' · No dollar finding': ' · Net effect: '+money(x.diff))),e('p',x.detail));return row;
   }
-  $('findings').replaceChildren(e('h3','Items to reconcile'),...unresolved.map(display),...(!unresolved.length?[e('p','No differences in the inputs entered. This does not verify documents or compliance.')]:[]),e('h3','Escrow balance and duplicate checks'),...a.checks.map(k=>e('p',k)));
+  const netFinding=a.netDiff!==null&&a.netDiff!==0?e('p','Separate net reconciliation: rebuilt statement net differs from stated net by '+money(a.netDiff)+'. Verify the statement lines; this is not an amount owed.'):null;
+  const noLineIssues=!unresolved.length?e('p',a.netDiff===null?'Compared lines match; statement net is not yet reconciled. This does not verify documents or compliance.':netFinding?'Compared lines match, but the separate statement net does not.':'Compared lines and stated net match the entered figures. Review escrow and duplicate checks below; this does not verify documents or compliance.'):null;
+  $('findings').replaceChildren(e('h3','Items to reconcile'),...unresolved.map(display),...(noLineIssues?[noLineIssues]:[]),...(netFinding?[netFinding]:[]),e('h3','Escrow balance and duplicate checks'),...a.checks.map(k=>e('p',k)));
   $('line-details').replaceChildren(...a.rows.map(display));
   let first='Could you help me reconcile this settlement'+(data.start&&data.end?' for '+data.start+' through '+data.end:'')+'?';
   const listed=unresolved.slice(0,8).map(x=>x.label+(x.diff===null?' (supporting amount or document not confirmed)':' (my figures differ by '+money(Math.abs(x.diff))+')'));
